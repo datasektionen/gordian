@@ -62,7 +62,7 @@ h1 {
   padding-bottom: 100px;
 }
 
-#costCentre div {
+#costCentre > div:not(.table-container) {
   display: flex;
   align-items: center;
   flex-direction: column;
@@ -140,30 +140,23 @@ h1 {
   }
 }
 
-@media screen and (max-width: 900px) {
-  .hide-on-half-desktop {
-    display: none;
-  }
+.table-container {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
-@media screen and (max-width: 600px) {
-  .hide-on-mobile {
-    display: none;
-  }
-
-  .page-title h1 {
-    font-size: 34px !important;
-  }
+.frame-table {
+  min-width: 800px;
 }
 
-@media screen and (max-width: 450px) {
-  .hide-on-tiny-mobile {
-    display: none;
-  }
+.report-table {
+  min-width: 600px;
+}
 
-  .page-title h1 {
-    font-size: 27px !important;
-  }
+.costcentre-table {
+  min-width: 700px;
 }
 
 .btn-group button {

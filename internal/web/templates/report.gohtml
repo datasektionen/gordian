@@ -15,7 +15,7 @@
     <p>Nedan kan du se vad som har spenderats på en viss budgetpost.</p>
     <p>Du kan sortera på både år och resultatställe.</p>
     <p>Väljer du ett år så ser du endast de resultatställen som hade kostnader det året.</p>
-    <p class="hide-on-tiny-mobile">Väljer du det nuvarande året kan du även se vad som är budgetterat för posterna</p>
+    <p>Väljer du det nuvarande året kan du även se vad som är budgetterat för posterna</p>
 </div>
 <br>
 <div class="centering">
@@ -70,113 +70,115 @@
 
 <div id="costCentre">
     <div id="content">
-        <table style="table-layout: fixed; width: 100%;">
-            <tr style="background-color: rgb(176,190,197) !important;">
-                <th>Resultatställe</th>
-                <th>Spenderat</th>
-                {{if eq $.CurrentYear $.SelectedYear}}
-                    <th class="hide-on-tiny-mobile">Budgeterat</th>
-                    <th class="hide-on-tiny-mobile">Rest</th>
-                {{end}}
-            </tr>
-            <tr style="height: 1em;"></tr>
-            {{range $_, $ReportCostCentreLine := .report }}
-                {{$costCentreHasOverspent := false}}
-                {{range $_, $secCC := $ReportCostCentreLine.SecondaryCostCentresList}}
-                    {{range $_, $bl := $secCC.BudgetLinesList}}
-                        {{if $bl.IsOverspent}}
-                            {{$costCentreHasOverspent = true}}
-                        {{end}}
-                    {{end}}
-                {{end}}
-                <tr class="cost-centre-header {{if not $costCentreHasOverspent}}not-overspent-costcentre{{end}}" style="background-color: rgb(176,190,197) !important;">
-                    <th>{{$ReportCostCentreLine.CostCentreName}}</th>
-                    <th>
-                        {{$ReportCostCentreLine.Total}} kr
-                    </th>
+        <div class="table-container">
+            <table class="report-table" style="table-layout: fixed; width: 100%;">
+                <tr style="background-color: rgb(176,190,197) !important;">
+                    <th>Resultatställe</th>
+                    <th>Spenderat</th>
                     {{if eq $.CurrentYear $.SelectedYear}}
-                        <th class="hide-on-tiny-mobile">
-                             {{if $ReportCostCentreLine.Budget}}
-                                 {{$ReportCostCentreLine.Budget}} kr
-                             {{else}}
-                                 -
-                             {{end}}
-                        </th>
-                        <th class="hide-on-tiny-mobile {{if $ReportCostCentreLine.IsOverspent}}negative{{end}}">
-                             {{if $ReportCostCentreLine.Budget}}
-                                 {{$ReportCostCentreLine.Remaining}} kr
-                             {{else}}
-                                 -
-                             {{end}}
-                        </th>
+                        <th>Budgeterat</th>
+                        <th>Rest</th>
                     {{end}}
                 </tr>
-                {{range $_, $ReportSecondaryCostCentreLine := $ReportCostCentreLine.SecondaryCostCentresList}}
-                    {{$hasSpentLines := false}}
-                    {{$hasOverspentLines := false}}
-                    {{range $_, $bl := $ReportSecondaryCostCentreLine.BudgetLinesList}}
-                        {{if ne $bl.Total "0"}}
-                            {{$hasSpentLines = true}}
-                        {{end}}
-                        {{if $bl.IsOverspent}}
-                            {{$hasOverspentLines = true}}
+                <tr style="height: 1em;"></tr>
+                {{range $_, $ReportCostCentreLine := .report }}
+                    {{$costCentreHasOverspent := false}}
+                    {{range $_, $secCC := $ReportCostCentreLine.SecondaryCostCentresList}}
+                        {{range $_, $bl := $secCC.BudgetLinesList}}
+                            {{if $bl.IsOverspent}}
+                                {{$costCentreHasOverspent = true}}
+                            {{end}}
                         {{end}}
                     {{end}}
-                    <tr class="secondary-cost-centre-header {{if not $hasSpentLines}}unspent-section{{end}} {{if not $hasOverspentLines}}not-overspent-secondary{{end}}" style="background-color: rgb(207,216,220) !important;{{if not $hasSpentLines}} display: none;{{end}}">
+                    <tr class="cost-centre-header {{if not $costCentreHasOverspent}}not-overspent-costcentre{{end}}" style="background-color: rgb(176,190,197) !important;">
+                        <th>{{$ReportCostCentreLine.CostCentreName}}</th>
                         <th>
-                            {{$ReportSecondaryCostCentreLine.SecondaryCostCentreName}}
-                        </th>
-                        <th>
-                            {{$ReportSecondaryCostCentreLine.Total}} kr
+                            {{$ReportCostCentreLine.Total}} kr
                         </th>
                         {{if eq $.CurrentYear $.SelectedYear}}
-                            <th class="hide-on-tiny-mobile">
-                                {{if $ReportSecondaryCostCentreLine.Budget}}
-                                    {{$ReportSecondaryCostCentreLine.Budget}} kr
+                            <th>
+                                {{if $ReportCostCentreLine.Budget}}
+                                    {{$ReportCostCentreLine.Budget}} kr
                                 {{else}}
                                     -
                                 {{end}}
                             </th>
-                            <th class="hide-on-tiny-mobile {{if $ReportSecondaryCostCentreLine.IsOverspent}}negative{{end}}">
-                                {{if $ReportSecondaryCostCentreLine.Budget}}
-                                    {{$ReportSecondaryCostCentreLine.Remaining}} kr
+                            <th class="hide-on-tiny-mobile {{if $ReportCostCentreLine.IsOverspent}}negative{{end}}">
+                                {{if $ReportCostCentreLine.Budget}}
+                                    {{$ReportCostCentreLine.Remaining}} kr
                                 {{else}}
                                     -
                                 {{end}}
                             </th>
                         {{end}}
                     </tr>
-                    {{range $_, $ReportBudgetLine := $ReportSecondaryCostCentreLine.BudgetLinesList}}
-                        <tr class="budget-line {{if and (eq $.CurrentYear $.SelectedYear) (or (eq $ReportBudgetLine.Total "0") (eq $ReportBudgetLine.Total "0,0") (eq $ReportBudgetLine.Total "0,00"))}}unspent-line{{end}} {{if not $hasSpentLines}}unspent-section{{end}} {{if not $ReportBudgetLine.IsOverspent}}not-overspent-line{{end}} {{if not $hasOverspentLines}}not-overspent-secondary{{end}}" {{if and (eq $.CurrentYear $.SelectedYear) (or (eq $ReportBudgetLine.Total "0") (eq $ReportBudgetLine.Total "0,0") (eq $ReportBudgetLine.Total "0,00"))}}style="display: none;"{{end}}>
-                            <td class="net">
-                                {{$ReportBudgetLine.BudgetLineName}}
-                            </td>
-                            <td class="net">
-                                {{$ReportBudgetLine.Total}} kr
-                            </td>
+                    {{range $_, $ReportSecondaryCostCentreLine := $ReportCostCentreLine.SecondaryCostCentresList}}
+                        {{$hasSpentLines := false}}
+                        {{$hasOverspentLines := false}}
+                        {{range $_, $bl := $ReportSecondaryCostCentreLine.BudgetLinesList}}
+                            {{if ne $bl.Total "0"}}
+                                {{$hasSpentLines = true}}
+                            {{end}}
+                            {{if $bl.IsOverspent}}
+                                {{$hasOverspentLines = true}}
+                            {{end}}
+                        {{end}}
+                        <tr class="secondary-cost-centre-header {{if not $hasSpentLines}}unspent-section{{end}} {{if not $hasOverspentLines}}not-overspent-secondary{{end}}" style="background-color: rgb(207,216,220) !important;{{if not $hasSpentLines}} display: none;{{end}}">
+                            <th>
+                                {{$ReportSecondaryCostCentreLine.SecondaryCostCentreName}}
+                            </th>
+                            <th>
+                                {{$ReportSecondaryCostCentreLine.Total}} kr
+                            </th>
                             {{if eq $.CurrentYear $.SelectedYear}}
-                                <td class="net hide-on-tiny-mobile">
-                                    {{if $ReportBudgetLine.Budget}}
-                                        {{$ReportBudgetLine.Budget}} kr
+                                <th>
+                                    {{if $ReportSecondaryCostCentreLine.Budget}}
+                                        {{$ReportSecondaryCostCentreLine.Budget}} kr
                                     {{else}}
                                         -
                                     {{end}}
-                                </td>
-                                <td class="hide-on-tiny-mobile {{if $ReportBudgetLine.IsOverspent}}negative{{else}}net{{end}}">
-                                    {{if $ReportBudgetLine.Budget}}
-                                        {{$ReportBudgetLine.Remaining}} kr
+                                </th>
+                                <th class="hide-on-tiny-mobile {{if $ReportSecondaryCostCentreLine.IsOverspent}}negative{{end}}">
+                                    {{if $ReportSecondaryCostCentreLine.Budget}}
+                                        {{$ReportSecondaryCostCentreLine.Remaining}} kr
                                     {{else}}
                                         -
                                     {{end}}
-                                </td>
+                                </th>
                             {{end}}
                         </tr>
+                        {{range $_, $ReportBudgetLine := $ReportSecondaryCostCentreLine.BudgetLinesList}}
+                            <tr class="budget-line {{if and (eq $.CurrentYear $.SelectedYear) (or (eq $ReportBudgetLine.Total "0") (eq $ReportBudgetLine.Total "0,0") (eq $ReportBudgetLine.Total "0,00"))}}unspent-line{{end}} {{if not $hasSpentLines}}unspent-section{{end}} {{if not $ReportBudgetLine.IsOverspent}}not-overspent-line{{end}} {{if not $hasOverspentLines}}not-overspent-secondary{{end}}" {{if and (eq $.CurrentYear $.SelectedYear) (or (eq $ReportBudgetLine.Total "0") (eq $ReportBudgetLine.Total "0,0") (eq $ReportBudgetLine.Total "0,00"))}}style="display: none;"{{end}}>
+                                <td class="net">
+                                    {{$ReportBudgetLine.BudgetLineName}}
+                                </td>
+                                <td class="net">
+                                    {{$ReportBudgetLine.Total}} kr
+                                </td>
+                                {{if eq $.CurrentYear $.SelectedYear}}
+                                    <td class="net hide-on-tiny-mobile">
+                                        {{if $ReportBudgetLine.Budget}}
+                                            {{$ReportBudgetLine.Budget}} kr
+                                        {{else}}
+                                            -
+                                        {{end}}
+                                    </td>
+                                    <td class="hide-on-tiny-mobile {{if $ReportBudgetLine.IsOverspent}}negative{{else}}net{{end}}">
+                                        {{if $ReportBudgetLine.Budget}}
+                                            {{$ReportBudgetLine.Remaining}} kr
+                                        {{else}}
+                                            -
+                                        {{end}}
+                                    </td>
+                                {{end}}
+                            </tr>
+                        {{end}}
+                        <tr class="spacer-row {{if not $hasSpentLines}}unspent-section{{end}} {{if not $hasOverspentLines}}not-overspent-secondary{{end}}" style="height: 1em;{{if not $hasSpentLines}} display: none;{{end}}"></tr>
                     {{end}}
-                    <tr class="spacer-row {{if not $hasSpentLines}}unspent-section{{end}} {{if not $hasOverspentLines}}not-overspent-secondary{{end}}" style="height: 1em;{{if not $hasSpentLines}} display: none;{{end}}"></tr>
+                    <tr class="cost-centre-spacer {{if not $costCentreHasOverspent}}not-overspent-costcentre{{end}}" style="height: 3em;"></tr>
                 {{end}}
-                <tr class="cost-centre-spacer {{if not $costCentreHasOverspent}}not-overspent-costcentre{{end}}" style="height: 3em;"></tr>
-            {{end}}
-        </table>
+            </table>
+        </div>
     </div>
 </div>
 <footer class="footer-toolbar">
