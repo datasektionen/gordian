@@ -1,0 +1,8 @@
+ALTER TABLE budget_lines
+ADD COLUMN prell_budget BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE cost_centres
+ADD COLUMN prell_budget BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE secondary_cost_centres
+ADD COLUMN prell_budget BOOLEAN NOT NULL DEFAULT FALSE;

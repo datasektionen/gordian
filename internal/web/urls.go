@@ -48,6 +48,7 @@ func NewHandler(databases Databases) (http.Handler, error) {
 	authenticator.MountAuthRoutes(mux)
 	mux.Handle("/admin", authenticator.RequirePermissions("admin", "view-all")(route(databases, adminPage)))
 	mux.Handle("/admin/upload", authenticator.RequirePermissions("admin")(route(databases, uploadPage)))
+	mux.Handle("/admin/prell", authenticator.RequirePermissions("admin")(route(databases, prellPage)))
 	mux.Handle("/api/CostCentres", cors(route(databases, apiCostCentres)))
 	mux.Handle("/api/CostCentresByYear", cors(route(databases, apiCostCentresByYear)))
 	mux.Handle("/api/SecondaryCostCentres", cors(route(databases, apiSecondaryCostCentre)))
@@ -134,7 +135,21 @@ func uploadPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 	if err != nil {
 		return fmt.Errorf("could not read file from form: %w", err)
 	}
-	err = database.SaveBudget(file, databases.DBGO)
+	err = database.SaveBudget(file, databases.DBGO, false)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	return nil
+}
+
+func prellPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	file, _, err := r.FormFile("PrellBudget")
+	if err != nil {
+		return fmt.Errorf("could not read file from form: %w", err)
+	}
+	const prell = true
+	err = database.SaveBudget(file, databases.DBGO, prell)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}

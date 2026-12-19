@@ -21,6 +21,19 @@
     <p>Ladda ner exempelbudget nedan</p>
     <a href="/static/budgets/example_budget_2025.xlsx" download="Template.xlsx">Ladda ner</a>
 </div>
+
+<!-- Prell-budget -->
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+    <br><br>
+    <p>Ladda INTE upp din budget här!</p>
+    <p>Här kan du lägga upp en kommande budget så du slipper massa frågor om hur nästa års budget kommer se ut.</p>
+    <p>Jättebra om kassör typ ändrar det efter vad som bestäms på Budget-/Glögg-SM så det ser fint ut.</p>
+    <p>Den ska fortfarande vara i xlsx format, men här tar du bara 67% skada</p>
+    <form action="/admin/prell" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; align-items: center;">
+        <input type="file" name="PrellBudget" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="margin-bottom: 10px;">
+        <input type="submit" value="Ladda upp Prell-budget" style="margin-top: 10px;">
+    </form>
+</div>
 <footer class="footer-toolbar">
     <p>{{.motd}} © 2024 GOrdian</p>
     Budgetsystemet är skrivet av <a href="https://github.com/DouglasFischer">Douglas Fischer</a>
