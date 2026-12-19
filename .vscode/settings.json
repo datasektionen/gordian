@@ -4,7 +4,7 @@
   "files.insertFinalNewline": true,
   "files.eol": "\n",
   "files.associations": {
-    "*.gohtml": "GoHTML"
+    "*.gohtml": "gotmpl"
   },
   "[go]": {
     "editor.defaultFormatter": "golang.go",
