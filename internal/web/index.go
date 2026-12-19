@@ -13,8 +13,16 @@ import (
 )
 
 func indexPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	return budgetIndexPage(w, r, databases, false)
+}
+
+func prellIndexPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	return budgetIndexPage(w, r, databases, true)
+}
+
+func budgetIndexPage(w http.ResponseWriter, r *http.Request, databases Databases, prell bool) error {
 	user, loggedIn := auth.FromContext(r.Context())
-	costCentres, err := getCostCentres(databases.DBGO)
+	costCentres, err := getCostCentres(databases.DBGO, prell)
 	if err != nil {
 		return fmt.Errorf("failed get scan cost centre information from database: %v", err)
 	}
@@ -55,7 +63,11 @@ func indexPage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 	}
 	//end of mörkläggning
 
-	if err := templates.ExecuteTemplate(w, "index.gohtml", map[string]any{
+	templateName := "index.gohtml"
+	if prell {
+		templateName = "prellIndex.gohtml"
+	}
+	if err := templates.ExecuteTemplate(w, templateName, map[string]any{
 		"motd":       motdGenerator(),
 		"committees": committeeCostCentres,
 		"partitions": partitionCostCentres,

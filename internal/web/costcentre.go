@@ -12,6 +12,14 @@ import (
 )
 
 func costCentrePage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	return generateCostCentres(w, r, databases, false)
+}
+
+func prellCostCentrePage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	return generateCostCentres(w, r, databases, true)
+}
+
+func generateCostCentres(w http.ResponseWriter, r *http.Request, databases Databases, prell bool) error {
 	user, loggedIn := auth.FromContext(r.Context())
 	costCentreIDString := r.PathValue("costCentreIDPath")
 	costCentreIDInt, err := strconv.Atoi(costCentreIDString)
@@ -19,7 +27,7 @@ func costCentrePage(w http.ResponseWriter, r *http.Request, databases Databases)
 		return fmt.Errorf("failed to convert cost centre id from string to int: %v", err)
 	}
 
-	budgetLines, err := getBudgetLinesByCostCentreID(databases.DBGO, costCentreIDInt)
+	budgetLines, err := getBudgetLinesByCostCentreID(databases.DBGO, costCentreIDInt, prell)
 	if err != nil {
 		return fmt.Errorf("failed get scan budget line information from database: %v", err)
 	}
@@ -39,7 +47,7 @@ func costCentrePage(w http.ResponseWriter, r *http.Request, databases Databases)
 	}
 	secondaryCostCentresWithBudgetLinesList = secondaryCostCentresWithBudgetLinesList[1:]
 
-	costCentre, err := getCostCentreByID(databases.DBGO, costCentreIDInt)
+	costCentre, err := getCostCentreByID(databases.DBGO, costCentreIDInt, prell)
 	if err != nil {
 		return fmt.Errorf("failed get scan cost centre information from database: %v", err)
 	}
@@ -58,7 +66,12 @@ func costCentrePage(w http.ResponseWriter, r *http.Request, databases Databases)
 		return fmt.Errorf("failed calculate cost centre values: %v", err)
 	}
 
-	if err := templates.ExecuteTemplate(w, "costcentre.gohtml", map[string]any{
+	templateName := "costcentre.gohtml"
+	if prell {
+		templateName = "prellCostcentre.gohtml"
+	}
+
+	if err := templates.ExecuteTemplate(w, templateName, map[string]any{
 		"motd": motdGenerator(),
 		"secondaryCostCentresWithBudgetLinesList": secondaryCostCentresWithBudgetLinesList,
 		"costCentre":             costCentre,

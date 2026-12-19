@@ -7,7 +7,7 @@ import (
 	"github.com/datasektionen/GOrdian/internal/excel"
 )
 
-func getBudgetLinesByCostCentreID(db *sql.DB, costCentreID int) ([]excel.BudgetLine, error) {
+func getBudgetLinesByCostCentreID(db *sql.DB, costCentreID int, prell bool) ([]excel.BudgetLine, error) {
 	var budgetLinesGetStatementStatic = `
 		SELECT
     		budget_lines.id,
@@ -20,10 +20,10 @@ func getBudgetLinesByCostCentreID(db *sql.DB, costCentreID int) ([]excel.BudgetL
 			secondary_cost_centres.name
 		FROM budget_lines
 		JOIN secondary_cost_centres ON secondary_cost_centres.id = secondary_cost_centre_id
-		WHERE cost_centre_id = $1
+		WHERE cost_centre_id = $1 AND secondary_cost_centres.prell_budget = $2
 		ORDER BY secondary_cost_centre_id
 	`
-	result, err := db.Query(budgetLinesGetStatementStatic, costCentreID)
+	result, err := db.Query(budgetLinesGetStatementStatic, costCentreID, prell)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get budget lines from database: %v", err)
 	}
@@ -53,9 +53,9 @@ func getBudgetLinesByCostCentreID(db *sql.DB, costCentreID int) ([]excel.BudgetL
 	return budgetLines, nil
 }
 
-func getCostCentres(db *sql.DB) ([]excel.CostCentre, error) {
-	var costCentresGetStatementStatic = `SELECT id, name, type FROM cost_centres ORDER BY name`
-	result, err := db.Query(costCentresGetStatementStatic)
+func getCostCentres(db *sql.DB, prell bool) ([]excel.CostCentre, error) {
+	var costCentresGetStatementStatic = `SELECT id, name, type FROM cost_centres WHERE prell_budget = $1 ORDER BY name`
+	result, err := db.Query(costCentresGetStatementStatic, prell)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get cost centres from database: %v", err)
 	}
@@ -76,9 +76,9 @@ func getCostCentres(db *sql.DB) ([]excel.CostCentre, error) {
 	return costCentres, nil
 }
 
-func getCostCentreByID(db *sql.DB, costCentreID int) (excel.CostCentre, error) {
-	var costCentreGetStatementStatic = `SELECT id, name, type FROM cost_centres WHERE id = $1`
-	result := db.QueryRow(costCentreGetStatementStatic, costCentreID)
+func getCostCentreByID(db *sql.DB, costCentreID int, prell bool) (excel.CostCentre, error) {
+	var costCentreGetStatementStatic = `SELECT id, name, type FROM cost_centres WHERE id = $1 AND prell_budget = $2`
+	result := db.QueryRow(costCentreGetStatementStatic, costCentreID, prell)
 	var costCentre excel.CostCentre
 	err := result.Scan(&costCentre.CostCentreID, &costCentre.CostCentreName, &costCentre.CostCentreType)
 	if err != nil {

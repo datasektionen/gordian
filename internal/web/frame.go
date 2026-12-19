@@ -19,8 +19,16 @@ type FrameLine struct {
 }
 
 func framePage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	return generateFramePage(w, r, databases, false)
+}
+
+func prellFramePage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	return generateFramePage(w, r, databases, true)
+}
+
+func generateFramePage(w http.ResponseWriter, r *http.Request, databases Databases, prell bool) error {
 	user, loggedIn := auth.FromContext(r.Context())
-	budgetLines, err := getFrameLines(databases.DBGO)
+	budgetLines, err := getFrameLines(databases.DBGO, prell)
 	if err != nil {
 		return fmt.Errorf("failed get scan budget lines information from database: %v", err)
 	}
@@ -28,7 +36,12 @@ func framePage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 	if err != nil {
 		return fmt.Errorf("failed to generate frame budget lines: %v", err)
 	}
-	if err := templates.ExecuteTemplate(w, "frame.gohtml", map[string]any{
+
+	templateName := "frame.gohtml"
+	if prell {
+		templateName = "prellframe.gohtml"
+	}
+	if err := templates.ExecuteTemplate(w, templateName, map[string]any{
 		"motd":                  motdGenerator(),
 		"committeeframelines":   committeeFrameLines,
 		"partitionframelines":   partitionFrameLines,
@@ -47,7 +60,7 @@ func framePage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 	return nil
 }
 
-func getFrameLines(db *sql.DB) ([]excel.BudgetLine, error) {
+func getFrameLines(db *sql.DB, prell bool) ([]excel.BudgetLine, error) {
 	var frameLinesGetStatementStatic = `
 		SELECT
     		SUM(income),
@@ -57,12 +70,13 @@ func getFrameLines(db *sql.DB) ([]excel.BudgetLine, error) {
 			cost_centres.name,
 			cost_centres.type
 		FROM budget_lines
-		JOIN secondary_cost_centres ON secondary_cost_centres.id = secondary_cost_centre_id
-		JOIN cost_centres ON secondary_cost_centres.cost_centre_id = cost_centres.id
+		JOIN secondary_cost_centres ON secondary_cost_centres.id = budget_lines.secondary_cost_centre_id AND secondary_cost_centres.prell_budget = budget_lines.prell_budget
+		JOIN cost_centres ON cost_centres.id = secondary_cost_centres.cost_centre_id AND cost_centres.prell_budget = budget_lines.prell_budget
+		WHERE budget_lines.prell_budget = $1
 		GROUP BY cost_centres.id, cost_centres.name, cost_centres.type, secondary_cost_centres.name ILIKE '%Internt%'
 		ORDER BY LOWER(cost_centres.name), secondary_cost_centres.name ILIKE '%Internt%'
 	`
-	result, err := db.Query(frameLinesGetStatementStatic)
+	result, err := db.Query(frameLinesGetStatementStatic, prell)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get framelines from database: %v", err)
 	}

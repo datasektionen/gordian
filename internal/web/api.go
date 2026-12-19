@@ -27,7 +27,7 @@ func apiCostCentresByYear(w http.ResponseWriter, r *http.Request, databases Data
 }
 
 func apiCostCentres(w http.ResponseWriter, r *http.Request, databases Databases) error {
-	costCentres, err := getCostCentres(databases.DBGO)
+	costCentres, err := getCostCentres(databases.DBGO, false)
 	if err != nil {
 		return fmt.Errorf("failed get scan cost centres information from database: %v", err)
 	}

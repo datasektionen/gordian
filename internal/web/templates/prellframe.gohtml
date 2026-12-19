@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+{{template "prellhead.gohtml" .}}
+<body>
+<div id="methone-container-replace"></div>
+<div class="page-title" style="padding: 10px; margin-top: -100px;">
+    <h1>Preliminär Rambudget</h1>
+</div>
+<div id="costCentre">
+    <div id="content">
+        <div class="table-container">
+            <table class="frame-table">
+                <tr style="background-color: rgb(176,190,197) !important;">
+                    <th>Resultatställe</th>
+                    <th>Resultat</th>
+                    <th>Intäkter</th>
+                    <th>Utgifter</th>
+                    <th>Varav internt</th>
+                </tr>
+                <tr style="background-color: rgb(207,216,220) !important;">
+                    <th>Nämnder</th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                </tr>
+                {{range $_, $committeeframeline := .committeeframelines}}
+                    <tr>
+                        <td >{{$committeeframeline.FrameLineName}}</td>
+                        <td class="{{if gt $committeeframeline.FrameLineResult 0}} positive {{else if lt $committeeframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
+                            {{formatMoney $committeeframeline.FrameLineResult}} kr
+                        </td>
+                        <td class = "{{if gt $committeeframeline.FrameLineIncome 0}} positive {{else if lt $committeeframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
+                            {{formatMoney $committeeframeline.FrameLineIncome}} kr
+                        </td>
+                        <td class = "{{if gt $committeeframeline.FrameLineExpense 0}} positive {{else if lt $committeeframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
+                            {{formatMoney $committeeframeline.FrameLineExpense}} kr
+                        </td>
+                        <td class = "{{if gt $committeeframeline.FrameLineInternal 0}} positive {{else if lt $committeeframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                            {{formatMoney $committeeframeline.FrameLineInternal}} kr
+                        </td>
+                    </tr>
+                {{end}}
+                <tr style="background-color: rgb(207,216,220) !important;">
+                    <th>Partitioner</th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                </tr>
+                {{range $_, $partitionframeline := .partitionframelines}}
+                    <tr>
+                        <td >{{$partitionframeline.FrameLineName}}</td>
+                        <td class="{{if gt $partitionframeline.FrameLineResult 0}} positive {{else if lt $partitionframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
+                            {{formatMoney $partitionframeline.FrameLineResult}} kr
+                        </td>
+                        <td class = "{{if gt $partitionframeline.FrameLineIncome 0}} positive {{else if lt $partitionframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
+                            {{formatMoney $partitionframeline.FrameLineIncome}} kr
+                        </td>
+                        <td class = "{{if gt $partitionframeline.FrameLineExpense 0}} positive {{else if lt $partitionframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
+                            {{formatMoney $partitionframeline.FrameLineExpense}} kr
+                        </td>
+                        <td class = "{{if gt $partitionframeline.FrameLineInternal 0}} positive {{else if lt $partitionframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                            {{formatMoney $partitionframeline.FrameLineInternal}} kr
+                        </td>
+                    </tr>
+                {{end}}
+                <tr style="background-color: rgb(207,216,220) !important;">
+                    <th>Projekt</th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                </tr>
+                {{range $_, $projectframeline := .projectframelines}}
+                <tr>
+                    <td >{{$projectframeline.FrameLineName}}</td>
+                    <td class="{{if gt $projectframeline.FrameLineResult 0}} positive {{else if lt $projectframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
+                        {{formatMoney $projectframeline.FrameLineResult}} kr
+                    </td>
+                    <td  class = "{{if gt $projectframeline.FrameLineIncome 0}} positive {{else if lt $projectframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
+                        {{formatMoney $projectframeline.FrameLineIncome}} kr
+                    </td>
+                    <td  class = "{{if gt $projectframeline.FrameLineExpense 0}} positive {{else if lt $projectframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
+                        {{formatMoney $projectframeline.FrameLineExpense}} kr
+                    </td>
+                    <td class = "{{if gt $projectframeline.FrameLineInternal 0}} positive {{else if lt $projectframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                        {{formatMoney $projectframeline.FrameLineInternal}} kr
+                    </td>
+                </tr>
+                {{end}}
+                <tr style="background-color: rgb(207,216,220) !important;">
+                    <th>Övrigt</th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                </tr>
+                {{range $_, $otherframeline := .otherframelines}}
+                <tr>
+                    <td >{{$otherframeline.FrameLineName}}</td>
+                    <td class="{{if gt $otherframeline.FrameLineResult 0}} positive {{else if lt $otherframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
+                        {{formatMoney $otherframeline.FrameLineResult}} kr
+                    </td>
+                    <td  class = "{{if gt $otherframeline.FrameLineIncome 0}} positive {{else if lt $otherframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
+                        {{formatMoney $otherframeline.FrameLineIncome}} kr
+                    </td>
+                    <td  class = "{{if gt $otherframeline.FrameLineExpense 0}} positive {{else if lt $otherframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
+                        {{formatMoney $otherframeline.FrameLineExpense}} kr
+                    </td>
+                    <td class = "{{if gt $otherframeline.FrameLineInternal 0}} positive {{else if lt $otherframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                        {{formatMoney $otherframeline.FrameLineInternal}} kr
+                    </td>
+                </tr>
+                {{end}}
+                <tr style="background-color: rgb(207,216,220) !important;">
+                    <th>Summor</th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                </tr>
+                <tr>
+                    <td >{{.sumcommitteeframeline.FrameLineName}}</td>
+                    <td class="{{if gt .sumcommitteeframeline.FrameLineResult 0}} positive {{else if lt .sumcommitteeframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumcommitteeframeline.FrameLineResult}} kr
+                    </td>
+                    <td  class = "{{if gt .sumcommitteeframeline.FrameLineIncome 0}} positive {{else if lt .sumcommitteeframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumcommitteeframeline.FrameLineIncome}} kr
+                    </td>
+                    <td  class = "{{if gt .sumcommitteeframeline.FrameLineExpense 0}} positive {{else if lt .sumcommitteeframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumcommitteeframeline.FrameLineExpense}} kr
+                    </td>
+                    <td class = "{{if gt .sumcommitteeframeline.FrameLineInternal 0}} positive {{else if lt .sumcommitteeframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumcommitteeframeline.FrameLineInternal}} kr
+                    </td>
+                </tr>
+                <tr>
+                    <td >{{.sumpartitionframeline.FrameLineName}}</td>
+                    <td class="{{if gt .sumpartitionframeline.FrameLineResult 0}} positive {{else if lt .sumpartitionframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumpartitionframeline.FrameLineResult}} kr
+                    </td>
+                    <td  class = "{{if gt .sumpartitionframeline.FrameLineIncome 0}} positive {{else if lt .sumpartitionframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumpartitionframeline.FrameLineIncome}} kr
+                    </td>
+                    <td  class = "{{if gt .sumpartitionframeline.FrameLineExpense 0}} positive {{else if lt .sumpartitionframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumpartitionframeline.FrameLineExpense}} kr
+                    </td>
+                    <td class = "{{if gt .sumpartitionframeline.FrameLineInternal 0}} positive {{else if lt .sumpartitionframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumpartitionframeline.FrameLineInternal}} kr
+                    </td>
+                </tr>
+                <tr>
+                    <td >{{.sumprojectframeline.FrameLineName}}</td>
+                    <td class="{{if gt .sumprojectframeline.FrameLineResult 0}} positive {{else if lt .sumprojectframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumprojectframeline.FrameLineResult}} kr
+                    </td>
+                    <td  class = "{{if gt .sumprojectframeline.FrameLineIncome 0}} positive {{else if lt .sumprojectframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumprojectframeline.FrameLineIncome}} kr
+                    </td>
+                    <td  class = "{{if gt .sumprojectframeline.FrameLineExpense 0}} positive {{else if lt .sumprojectframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumprojectframeline.FrameLineExpense}} kr
+                    </td>
+                    <td class = "{{if gt .sumprojectframeline.FrameLineInternal 0}} positive {{else if lt .sumprojectframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumprojectframeline.FrameLineInternal}} kr
+                    </td>
+                </tr>
+                <tr>
+                    <td>{{.sumotherframeline.FrameLineName}}</td>
+                    <td class="{{if gt .sumotherframeline.FrameLineResult 0}} positive {{else if lt .sumotherframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumotherframeline.FrameLineResult}} kr
+                    </td>
+                    <td  class = "{{if gt .sumotherframeline.FrameLineIncome 0}} positive {{else if lt .sumotherframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumotherframeline.FrameLineIncome}} kr
+                    </td>
+                    <td  class = "{{if gt .sumotherframeline.FrameLineExpense 0}} positive {{else if lt .sumotherframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumotherframeline.FrameLineExpense}} kr
+                    </td>
+                    <td class = "{{if gt .sumotherframeline.FrameLineInternal 0}} positive {{else if lt .sumotherframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .sumotherframeline.FrameLineInternal}} kr
+                    </td>
+                </tr>
+                <tr style="background-color: rgb(207,216,220) !important;">
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                </tr>
+                <tr>
+                    <td >{{.totalframeline.FrameLineName}}</td>
+                    <td class="{{if gt .totalframeline.FrameLineResult 0}} positive {{else if lt .totalframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .totalframeline.FrameLineResult}} kr
+                    </td>
+                    <td  class = "{{if gt .totalframeline.FrameLineIncome 0}} positive {{else if lt .totalframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .totalframeline.FrameLineIncome}} kr
+                    </td>
+                    <td class = "{{if gt .totalframeline.FrameLineExpense 0}} positive {{else if lt .totalframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .totalframeline.FrameLineExpense}} kr
+                    </td>
+                    <td class = "{{if gt .totalframeline.FrameLineInternal 0}} positive {{else if lt .totalframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                        {{formatMoney .totalframeline.FrameLineInternal}} kr
+                    </td>
+                </tr>
+            </table>
+            <p>Summan för projekt och totalt räknar inte med projekt vars huvudakliga verksamhet faller utanför det nuvarande året</p>
+        </div>
+    </div>
+</div>
+<footer class="footer-toolbar">
+    <p>{{ .motd }} © 2024 GOrdian</p>
+    Budgetsystemet är skrivet av <a href="https://github.com/DouglasFischer">Douglas Fischer</a>
+</footer>
+</body>
+</html>

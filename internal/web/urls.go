@@ -34,8 +34,25 @@ func NewHandler(databases Databases) (http.Handler, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize auth (APP_SECRET_KEY: %d bytes): %w", len(authConfig.SecretKey), err)
 	}
+	templates, err = template.New("").Funcs(map[string]any{
+		"formatMoney": formatMoney,
+		"add":         add,
+		"prellExists": func() bool {
+			var exists bool
+			err := databases.DBGO.QueryRow(`
+				SELECT EXISTS (
+					SELECT 1 FROM budget_lines WHERE prell_budget = TRUE
+				)
+			`).Scan(&exists)
 
-	templates, err = template.New("").Funcs(map[string]any{"formatMoney": formatMoney, "add": add}).ParseFS(templatesFS, "templates/*.gohtml")
+			if err != nil {
+				return false
+			}
+
+			return exists
+		},
+	}).ParseFS(templatesFS, "templates/*.gohtml")
+
 	if err != nil {
 		return nil, err
 	}
@@ -55,6 +72,10 @@ func NewHandler(databases Databases) (http.Handler, error) {
 	mux.Handle("/api/BudgetLines", cors(route(databases, apiBudgetLine)))
 	mux.Handle("/framebudget", route(databases, framePage))
 	mux.Handle("/history", route(databases, historyPage))
+
+	mux.Handle("/prell", route(databases, prellIndexPage))
+	mux.Handle("/prellFramebudget", route(databases, prellFramePage))
+	mux.Handle("/prellCostcentre/{costCentreIDPath}", route(databases, prellCostCentrePage))
 
 	if databases.DBCF != nil {
 		mux.Handle("/resultreport", route(databases, reportPage))
