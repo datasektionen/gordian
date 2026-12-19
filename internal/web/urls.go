@@ -45,10 +45,7 @@ func NewHandler(databases Databases) (http.Handler, error) {
 				)
 			`).Scan(&exists)
 
-			if err != nil {
-				return false
-			}
-
+			fmt.Println("prellExists:", exists, "error:", err)
 			return exists
 		},
 	}).ParseFS(templatesFS, "templates/*.gohtml")
