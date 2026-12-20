@@ -29,10 +29,30 @@
     <p>Här kan du lägga upp en kommande budget så du slipper massa frågor om hur nästa års budget kommer se ut.</p>
     <p>Jättebra om kassör typ ändrar det efter vad som bestäms på Budget-/Glögg-SM så det ser fint ut.</p>
     <p>Den ska fortfarande vara i xlsx format, men här tar du bara 67% skada</p>
-    <form action="/admin/prell" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; align-items: center;">
-        <input type="file" name="PrellBudget" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="margin-bottom: 10px;">
-        <input type="submit" value="Ladda upp Prell-budget" style="margin-top: 10px;">
-    </form>
+    <div style="display: flex; justify-content: center; align-items: center; gap: 40px; margin: 20px 0;">
+        <div style="display: flex; flex-direction: column; align-items: center;">
+            {{if prellExists}}
+            <p>Det finns redan en Prell-budget uppladdad, vill du ladda upp en ny?</p>
+            {{end}}
+            <form action="/admin/prell" method="post" enctype="multipart/form-data"
+                style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                <input type="file" name="PrellBudget"
+                    accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+                <input type="submit" value="Ladda upp Prell-budget">
+            </form>
+        </div>
+
+
+        {{if prellExists}}
+        <div style="display: flex; flex-direction: column; align-items: center;">
+            <p>Det finns en Prell-budget uppladdad, vill du ta bort den?</p>
+            <form action="/admin/prell/delete" method="post">
+                <input type="submit" value="Ta bort Prell-budget">
+            </form>
+        </div>
+        {{end}}
+
+    </div>
 </div>
 <footer class="footer-toolbar">
     <p>{{.motd}} © 2024 GOrdian</p>

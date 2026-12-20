@@ -44,8 +44,9 @@ func NewHandler(databases Databases) (http.Handler, error) {
 					SELECT 1 FROM budget_lines WHERE prell_budget = TRUE
 				)
 			`).Scan(&exists)
-
-			fmt.Println("prellExists:", exists, "error:", err)
+			if err != nil {
+				return false
+			}
 			return exists
 		},
 	}).ParseFS(templatesFS, "templates/*.gohtml")
@@ -62,7 +63,6 @@ func NewHandler(databases Databases) (http.Handler, error) {
 	authenticator.MountAuthRoutes(mux)
 	mux.Handle("/admin", authenticator.RequirePermissions("admin", "view-all")(route(databases, adminPage)))
 	mux.Handle("/admin/upload", authenticator.RequirePermissions("admin")(route(databases, uploadPage)))
-	mux.Handle("/admin/prell", authenticator.RequirePermissions("admin")(route(databases, prellPage)))
 	mux.Handle("/api/CostCentres", cors(route(databases, apiCostCentres)))
 	mux.Handle("/api/CostCentresByYear", cors(route(databases, apiCostCentresByYear)))
 	mux.Handle("/api/SecondaryCostCentres", cors(route(databases, apiSecondaryCostCentre)))
@@ -70,6 +70,8 @@ func NewHandler(databases Databases) (http.Handler, error) {
 	mux.Handle("/framebudget", route(databases, framePage))
 	mux.Handle("/history", route(databases, historyPage))
 
+	mux.Handle("/admin/prell", authenticator.RequirePermissions("admin")(route(databases, prellPage)))
+	mux.Handle("/admin/prell/delete", authenticator.RequirePermissions("admin")(route(databases, prellDeletePage)))
 	mux.Handle("/prell", route(databases, prellIndexPage))
 	mux.Handle("/prellFramebudget", route(databases, prellFramePage))
 	mux.Handle("/prellCostcentre/{costCentreIDPath}", route(databases, prellCostCentrePage))
@@ -168,6 +170,16 @@ func prellPage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 	}
 	const prell = true
 	err = database.SaveBudget(file, databases.DBGO, prell)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	return nil
+}
+
+func prellDeletePage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	const prell = true
+	err := database.WipeBudget(databases.DBGO, prell)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
