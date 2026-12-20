@@ -13,14 +13,14 @@
                 <th>Resultatställe</th>
                 <th class = "hide-on-mobile">Intäkter</th>
                 <th class = "hide-on-mobile">Utgifter</th>
-                <th class = "hide-on-mobile hide-on-half-desktop">Varav internt</th>
+                <th class = "hide-on-mobile">Varav internt</th>
                 <th>Resultat</th>
             </tr>
             <tr style="background-color: rgb(207,216,220) !important;">
                 <th>Nämnder</th>
                 <th class = "hide-on-mobile"></th>
                 <th class = "hide-on-mobile"></th>
-                <th class = "hide-on-mobile hide-on-half-desktop"></th>
+                <th class = "hide-on-mobile"></th>
                 <th></th>
             </tr>
             {{range $_, $committeeframeline := .committeeframelines}}
@@ -32,7 +32,7 @@
                     <td class = "hide-on-mobile {{if gt $committeeframeline.FrameLineExpense 0}} positive {{else if lt $committeeframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
                         {{formatMoney $committeeframeline.FrameLineExpense}} kr
                     </td>
-                    <td class = "hide-on-mobile hide-on-half-desktop {{if gt $committeeframeline.FrameLineInternal 0}} positive {{else if lt $committeeframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                    <td class = "hide-on-mobile {{if gt $committeeframeline.FrameLineInternal 0}} positive {{else if lt $committeeframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
                         {{formatMoney $committeeframeline.FrameLineInternal}} kr
                     </td>
                     <td class="{{if gt $committeeframeline.FrameLineResult 0}} positive {{else if lt $committeeframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
@@ -44,7 +44,7 @@
                 <th>Partitioner</th>
                 <th class = "hide-on-mobile"></th>
                 <th class = "hide-on-mobile"></th>
-                <th class = "hide-on-mobile hide-on-half-desktop"></th>
+                <th class = "hide-on-mobile"></th>
                 <th></th>
             </tr>
             {{range $_, $partitionframeline := .partitionframelines}}
@@ -56,7 +56,7 @@
                     <td class = "hide-on-mobile {{if gt $partitionframeline.FrameLineExpense 0}} positive {{else if lt $partitionframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
                         {{formatMoney $partitionframeline.FrameLineExpense}} kr
                     </td>
-                    <td class = "hide-on-mobile hide-on-half-desktop {{if gt $partitionframeline.FrameLineInternal 0}} positive {{else if lt $partitionframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                    <td class = "hide-on-mobile {{if gt $partitionframeline.FrameLineInternal 0}} positive {{else if lt $partitionframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
                         {{formatMoney $partitionframeline.FrameLineInternal}} kr
                     </td>
                     <td class="{{if gt $partitionframeline.FrameLineResult 0}} positive {{else if lt $partitionframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
@@ -68,7 +68,7 @@
                 <th>Projekt</th>
                 <th class = "hide-on-mobile"></th>
                 <th class = "hide-on-mobile"></th>
-                <th class = "hide-on-mobile hide-on-half-desktop"></th>
+                <th class = "hide-on-mobile"></th>
                 <th></th>
             </tr>
             {{range $_, $projectframeline := .projectframelines}}
@@ -80,7 +80,7 @@
                 <td  class = "hide-on-mobile {{if gt $projectframeline.FrameLineExpense 0}} positive {{else if lt $projectframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
                     {{formatMoney $projectframeline.FrameLineExpense}} kr
                 </td>
-                <td class = "hide-on-mobile hide-on-half-desktop {{if gt $projectframeline.FrameLineInternal 0}} positive {{else if lt $projectframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                <td class = "hide-on-mobile {{if gt $projectframeline.FrameLineInternal 0}} positive {{else if lt $projectframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
                     {{formatMoney $projectframeline.FrameLineInternal}} kr
                 </td>
                 <td class="{{if gt $projectframeline.FrameLineResult 0}} positive {{else if lt $projectframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
@@ -92,7 +92,7 @@
                 <th>Övrigt</th>
                 <th class = "hide-on-mobile"></th>
                 <th class = "hide-on-mobile"></th>
-                <th class = "hide-on-mobile hide-on-half-desktop"></th>
+                <th class = "hide-on-mobile"></th>
                 <th></th>
             </tr>
             {{range $_, $otherframeline := .otherframelines}}
@@ -104,7 +104,7 @@
                 <td  class = "hide-on-mobile {{if gt $otherframeline.FrameLineExpense 0}} positive {{else if lt $otherframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
                     {{formatMoney $otherframeline.FrameLineExpense}} kr
                 </td>
-                <td class = "hide-on-mobile hide-on-half-desktop {{if gt $otherframeline.FrameLineInternal 0}} positive {{else if lt $otherframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                <td class = "hide-on-mobile {{if gt $otherframeline.FrameLineInternal 0}} positive {{else if lt $otherframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
                     {{formatMoney $otherframeline.FrameLineInternal}} kr
                 </td>
                 <td class="{{if gt $otherframeline.FrameLineResult 0}} positive {{else if lt $otherframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
@@ -116,7 +116,7 @@
                 <th>Summor</th>
                 <th class = "hide-on-mobile"></th>
                 <th class = "hide-on-mobile"></th>
-                <th class = "hide-on-mobile hide-on-half-desktop"></th>
+                <th class = "hide-on-mobile"></th>
                 <th></th>
             </tr>
             <tr>
@@ -127,7 +127,7 @@
                 <td  class = "hide-on-mobile  {{if gt .sumcommitteeframeline.FrameLineExpense 0}} positive {{else if lt .sumcommitteeframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
                     {{formatMoney .sumcommitteeframeline.FrameLineExpense}} kr
                 </td>
-                <td class = "hide-on-mobile hide-on-half-desktop  {{if gt .sumcommitteeframeline.FrameLineInternal 0}} positive {{else if lt .sumcommitteeframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                <td class = "hide-on-mobile  {{if gt .sumcommitteeframeline.FrameLineInternal 0}} positive {{else if lt .sumcommitteeframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
                     {{formatMoney .sumcommitteeframeline.FrameLineInternal}} kr
                 </td>
                 <td class="{{if gt .sumcommitteeframeline.FrameLineResult 0}} positive {{else if lt .sumcommitteeframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
@@ -142,7 +142,7 @@
                 <td  class = "hide-on-mobile  {{if gt .sumpartitionframeline.FrameLineExpense 0}} positive {{else if lt .sumpartitionframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
                     {{formatMoney .sumpartitionframeline.FrameLineExpense}} kr
                 </td>
-                <td class = "hide-on-mobile hide-on-half-desktop  {{if gt .sumpartitionframeline.FrameLineInternal 0}} positive {{else if lt .sumpartitionframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                <td class = "hide-on-mobile  {{if gt .sumpartitionframeline.FrameLineInternal 0}} positive {{else if lt .sumpartitionframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
                     {{formatMoney .sumpartitionframeline.FrameLineInternal}} kr
                 </td>
                 <td class="{{if gt .sumpartitionframeline.FrameLineResult 0}} positive {{else if lt .sumpartitionframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
@@ -157,7 +157,7 @@
                 <td  class = "hide-on-mobile {{if gt .sumprojectframeline.FrameLineExpense 0}} positive {{else if lt .sumprojectframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
                     {{formatMoney .sumprojectframeline.FrameLineExpense}} kr
                 </td>
-                <td class = "hide-on-mobile hide-on-half-desktop {{if gt .sumprojectframeline.FrameLineInternal 0}} positive {{else if lt .sumprojectframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                <td class = "hide-on-mobile {{if gt .sumprojectframeline.FrameLineInternal 0}} positive {{else if lt .sumprojectframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
                     {{formatMoney .sumprojectframeline.FrameLineInternal}} kr
                 </td>
                 <td class="{{if gt .sumprojectframeline.FrameLineResult 0}} positive {{else if lt .sumprojectframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
@@ -172,7 +172,7 @@
                 <td  class = "hide-on-mobile {{if gt .sumotherframeline.FrameLineExpense 0}} positive {{else if lt .sumotherframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
                     {{formatMoney .sumotherframeline.FrameLineExpense}} kr
                 </td>
-                <td class = "hide-on-mobile hide-on-half-desktop {{if gt .sumotherframeline.FrameLineInternal 0}} positive {{else if lt .sumotherframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                <td class = "hide-on-mobile {{if gt .sumotherframeline.FrameLineInternal 0}} positive {{else if lt .sumotherframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
                     {{formatMoney .sumotherframeline.FrameLineInternal}} kr
                 </td>
                 <td class="{{if gt .sumotherframeline.FrameLineResult 0}} positive {{else if lt .sumotherframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
@@ -183,7 +183,7 @@
                 <th>Totalt</th>
                 <th class = "hide-on-mobile"></th>
                 <th class = "hide-on-mobile"></th>
-                <th class = "hide-on-mobile hide-on-half-desktop"></th>
+                <th class = "hide-on-mobile"></th>
                 <th></th>
             </tr>
             <tr>
@@ -194,7 +194,7 @@
                 <td class = "hide-on-mobile {{if gt .totalframeline.FrameLineExpense 0}} positive {{else if lt .totalframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
                     {{formatMoney .totalframeline.FrameLineExpense}} kr
                 </td>
-                <td class = "hide-on-mobile hide-on-half-desktop  {{if gt .totalframeline.FrameLineInternal 0}} positive {{else if lt .totalframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
+                <td class = "hide-on-mobile  {{if gt .totalframeline.FrameLineInternal 0}} positive {{else if lt .totalframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
                     {{formatMoney .totalframeline.FrameLineInternal}} kr
                 </td>
                 <td class=" {{if gt .totalframeline.FrameLineResult 0}} positive {{else if lt .totalframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
