@@ -36,26 +36,64 @@ h1 {
 
 #costCentreNames {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  padding-left: 40px;
-  padding-right: 40px;
-  padding-bottom: 100px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 40px;
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(10px, 4vw, 40px) 100px;
 }
 
-#costCentreNames a {
+#costCentreNames .costCentre-group {
+  min-width: 0;
+}
+
+#costCentreNames .costCentre-group.wide {
+  grid-column: 1 / -1;
+}
+
+@media screen and (max-width: 1000px) {
+  #costCentreNames {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#costCentreNames h2 {
   text-align: center;
-  color: green;
-  display: block;
 }
 
-#costCentreNames a:hover {
-  font-weight: bold;
+.centre-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(10em, (100% - 10px) / 2), 1fr));
+  gap: 10px;
 }
 
-#costCentreNames > div {
+.wide .centre-links {
+  grid-template-columns: repeat(auto-fill, minmax(min(13em, (100% - 10px) / 2), 1fr));
+}
+
+.centre-links a {
   display: flex;
   align-items: center;
-  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  padding: 10px 4px 8px;
+  font-size: clamp(14px, 3.75vw, 16px);
+  background-color: #d4d4d4;
+  color: #000;
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.centre-links a:hover,
+.centre-links a:focus-visible {
+  background-color: #bdbdbd;
+}
+
+.centre-links a.project-x {
+  border: 2px solid #666;
 }
 
 #costCentre {
@@ -109,6 +147,10 @@ h1 {
   color: black;
 }
 
+#costCentre table :is(th, td):not(:first-child) {
+  white-space: nowrap;
+}
+
 #costCentre tbody tr:hover {
   transition: none; /* Jävla Aurora */
   background-color: rgb(220, 220, 220) !important;
@@ -122,62 +164,10 @@ h1 {
   transition: none; /* Jävla Aurora */
 }
 
-@media screen and (max-width: 1020px) {
-  #costCentreNames {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .btn-group ul {
-    grid-template-columns: 1fr;
-  }
-
-  .btn-group button {
-    display: inline-block;
-    font-size: 15px;
-    padding: 10px 3px;
-    width: 45vw;
-  }
-}
-
-@media screen and (max-width: 900px) {
-  .hide-on-half-desktop {
-    display: none;
-  }
-}
-
-@media screen and (max-width: 600px) {
+@media screen and (max-width: 720px) {
   .hide-on-mobile {
     display: none;
   }
-
-  .page-title h1 {
-    font-size: 34px !important;
-  }
-}
-
-@media screen and (max-width: 450px) {
-  .hide-on-tiny-mobile {
-    display: none;
-  }
-
-  .page-title h1 {
-    font-size: 27px !important;
-  }
-}
-
-.btn-group button {
-  background-color: #d4d4d4;
-  color: rgb(0, 0, 0);
-  border-radius: 10px;
-  margin: 5px;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.btn-group button.project-x {
-  border: 2px solid #666;
 }
 
 .centering {
@@ -223,12 +213,6 @@ form.centering button:hover {
   background-color: #607d8b;
 }
 
-.costCentre-group div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  /* background-color: lightgreen;*/
-}
-
 .cost-left {
   text-align: left !important;
 }
@@ -241,7 +225,7 @@ div.page-title {
 }
 .page-title h1 {
   font-weight: bolder;
-  font-size: 42px;
+  font-size: clamp(27px, 6px + 4.667vw, 42px) !important;
 }
 
 .footer-toolbar {
@@ -263,4 +247,9 @@ div.page-title {
 
 th.net {
   color: #333;
+}
+
+/* TODO: Borde fixas i Methone istället */
+#methone-container-replace .isMobile > div > div:nth-child(2) {
+  min-width: 0;
 }

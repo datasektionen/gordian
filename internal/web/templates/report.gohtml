@@ -15,7 +15,7 @@
     <p>Nedan kan du se vad som har spenderats på en viss budgetpost.</p>
     <p>Du kan sortera på både år och resultatställe.</p>
     <p>Väljer du ett år så ser du endast de resultatställen som hade kostnader det året.</p>
-    <p class="hide-on-tiny-mobile">Väljer du det nuvarande året kan du även se vad som är budgetterat för posterna</p>
+    <p class="hide-on-mobile">Väljer du det nuvarande året kan du även se vad som är budgetterat för posterna</p>
 </div>
 <br>
 <div class="centering">
@@ -75,8 +75,8 @@
                 <th>Resultatställe</th>
                 <th>Spenderat</th>
                 {{if eq $.CurrentYear $.SelectedYear}}
-                    <th class="hide-on-tiny-mobile">Budgeterat</th>
-                    <th class="hide-on-tiny-mobile">Rest</th>
+                    <th class="hide-on-mobile">Budgeterat</th>
+                    <th class="hide-on-mobile">Rest</th>
                 {{end}}
             </tr>
             <tr style="height: 1em;"></tr>
@@ -95,14 +95,14 @@
                         {{$ReportCostCentreLine.Total}} kr
                     </th>
                     {{if eq $.CurrentYear $.SelectedYear}}
-                        <th class="hide-on-tiny-mobile">
+                        <th class="hide-on-mobile">
                              {{if $ReportCostCentreLine.Budget}}
                                  {{$ReportCostCentreLine.Budget}} kr
                              {{else}}
                                  -
                              {{end}}
                         </th>
-                        <th class="hide-on-tiny-mobile {{if $ReportCostCentreLine.IsOverspent}}negative{{end}}">
+                        <th class="hide-on-mobile {{if $ReportCostCentreLine.IsOverspent}}negative{{end}}">
                              {{if $ReportCostCentreLine.Budget}}
                                  {{$ReportCostCentreLine.Remaining}} kr
                              {{else}}
@@ -130,14 +130,14 @@
                             {{$ReportSecondaryCostCentreLine.Total}} kr
                         </th>
                         {{if eq $.CurrentYear $.SelectedYear}}
-                            <th class="hide-on-tiny-mobile">
+                            <th class="hide-on-mobile">
                                 {{if $ReportSecondaryCostCentreLine.Budget}}
                                     {{$ReportSecondaryCostCentreLine.Budget}} kr
                                 {{else}}
                                     -
                                 {{end}}
                             </th>
-                            <th class="hide-on-tiny-mobile {{if $ReportSecondaryCostCentreLine.IsOverspent}}negative{{end}}">
+                            <th class="hide-on-mobile {{if $ReportSecondaryCostCentreLine.IsOverspent}}negative{{end}}">
                                 {{if $ReportSecondaryCostCentreLine.Budget}}
                                     {{$ReportSecondaryCostCentreLine.Remaining}} kr
                                 {{else}}
@@ -155,14 +155,14 @@
                                 {{$ReportBudgetLine.Total}} kr
                             </td>
                             {{if eq $.CurrentYear $.SelectedYear}}
-                                <td class="net hide-on-tiny-mobile">
+                                <td class="net hide-on-mobile">
                                     {{if $ReportBudgetLine.Budget}}
                                         {{$ReportBudgetLine.Budget}} kr
                                     {{else}}
                                         -
                                     {{end}}
                                 </td>
-                                <td class="hide-on-tiny-mobile {{if $ReportBudgetLine.IsOverspent}}negative{{else}}net{{end}}">
+                                <td class="hide-on-mobile {{if $ReportBudgetLine.IsOverspent}}negative{{else}}net{{end}}">
                                     {{if $ReportBudgetLine.Budget}}
                                         {{$ReportBudgetLine.Remaining}} kr
                                     {{else}}

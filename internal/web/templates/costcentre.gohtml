@@ -11,7 +11,7 @@
             <table>
                 <tr style="background-color: rgb(176,190,197) !important;">
                     <th>{{.costCentre.CostCentreName}}</th>
-                    <th class="hide-on-mobile hide-on-half-desktop"></th>
+                    <th class="hide-on-mobile"></th>
                     <th class="hide-on-mobile cost-title {{if gt .costCentreTotalIncome 0}} positive {{else if lt .costCentreTotalIncome 0}} negative {{else}} net{{end}}">
                         {{formatMoney .costCentreTotalIncome}} kr
                     </th>
@@ -26,7 +26,7 @@
                 <tr style="height: 1em;"></tr>
                 <tr style="background-color: rgb(176,190,197) !important; ">
                     <th class="cost-left">Budgetpost</th>
-                    <th class="hide-on-mobile hide-on-half-desktop cost-left">Bokföringskonto</th>
+                    <th class="hide-on-mobile cost-left">Bokföringskonto</th>
                     <th class="hide-on-mobile">Intäkter</th>
                     <th class="hide-on-mobile">Utgifter</th>
                     <th >Resultat</th>
@@ -36,7 +36,7 @@
                 {{range $_, $secondaryCostCentresWithBudgetLines := .secondaryCostCentresWithBudgetLinesList}}
                 <tr style="background-color: rgb(207,216,220) !important;">
                     <th class="cost-left">{{$secondaryCostCentresWithBudgetLines.SecondaryCostCentreName}}</th>
-                    <th class="hide-on-mobile hide-on-half-desktop cost-left"></th>
+                    <th class="hide-on-mobile cost-left"></th>
                     <th class="hide-on-mobile {{if gt $secondaryCostCentresWithBudgetLines.SecondaryCostCentreTotalIncome 0}} positive {{else if lt $secondaryCostCentresWithBudgetLines.SecondaryCostCentreTotalIncome 0}} negative {{else}} net{{end}}" >
                         {{formatMoney $secondaryCostCentresWithBudgetLines.SecondaryCostCentreTotalIncome}} kr</th>
                     <th class="hide-on-mobile {{if gt $secondaryCostCentresWithBudgetLines.SecondaryCostCentreTotalExpense 0}} positive {{else if lt $secondaryCostCentresWithBudgetLines.SecondaryCostCentreTotalExpense 0}} negative {{else}} net{{end}}" >
@@ -47,7 +47,7 @@
                 {{range $_, $budgetLines := $secondaryCostCentresWithBudgetLines.BudgetLines}}
                 <tr>
                     <td>{{$budgetLines.BudgetLineName}}</td>
-                    <td class="hide-on-mobile hide-on-half-desktop cost-left">{{$budgetLines.BudgetLineAccount}}</td>
+                    <td class="hide-on-mobile cost-left">{{$budgetLines.BudgetLineAccount}}</td>
                     <td class="hide-on-mobile {{if gt $budgetLines.BudgetLineIncome 0}} positive {{else if lt $budgetLines.BudgetLineIncome 0}} negative {{else}} net{{end}}">
                         {{formatMoney $budgetLines.BudgetLineIncome}} kr</td>
                     <td class="hide-on-mobile {{if gt $budgetLines.BudgetLineExpense 0}} positive {{else if lt $budgetLines.BudgetLineExpense 0}} negative {{else}} net{{end}}">
