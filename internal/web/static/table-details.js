@@ -1,6 +1,5 @@
 (function () {
   const mobile = window.matchMedia("(max-width: 720px)");
-  const expandableRows = [];
 
   const hiddenCells = (row) =>
     [...row.cells].filter(
@@ -70,12 +69,11 @@
           toggle(row, labels);
         }
       });
-      expandableRows.push(row);
     }
   }
 
   function updateFocusable() {
-    for (const row of expandableRows) {
+    for (const row of document.querySelectorAll("#costCentre tr.expandable")) {
       if (mobile.matches) row.tabIndex = 0;
       else {
         row.removeAttribute("tabindex");
@@ -92,5 +90,10 @@
     document.querySelectorAll("#costCentre table").forEach(setup);
     updateFocusable();
     mobile.addEventListener("change", updateFocusable);
+  });
+
+  document.addEventListener("report:updated", (event) => {
+    event.target.querySelectorAll("table").forEach(setup);
+    updateFocusable();
   });
 })();

@@ -5,48 +5,98 @@
   const showOverspentCheck = document.getElementById("showOverspentCheck");
   const reportForm = document.getElementById("reportForm");
   const reportError = document.getElementById("reportError");
-  let latestCostCentreRequest = 0;
+  const report = document.getElementById("costCentre");
+  const checkboxContainers = [
+    document.getElementById("unspentCheckboxContainer"),
+    document.getElementById("overspentCheckboxContainer"),
+  ];
+  let request;
+  let appliedYear = yearSelect.value;
+  let appliedCostCentre = costCentreSelect.value;
+  let appliedURL = location.href;
 
-  yearSelect.addEventListener("change", async () => {
-    const requestId = ++latestCostCentreRequest;
-    const selectedCostCentre = costCentreSelect.value;
+  async function refreshReport(url, fromHistory = false) {
+    request?.abort();
+    request = new AbortController();
+    const { signal } = request;
     reportError.hidden = true;
+    report.setAttribute("aria-busy", "true");
 
     try {
-      const response = await fetch(
-        `/api/CostCentresByYear?year=${encodeURIComponent(yearSelect.value)}`,
-      );
+      const response = await fetch(url, { signal });
       if (!response.ok) {
-        throw new Error(`Cost-centre request failed with status ${response.status}`);
+        throw new Error(`Report request failed with status ${response.status}`);
+      }
+      const html = await response.text();
+      if (signal.aborted) return;
+
+      const updatedPage = new DOMParser().parseFromString(html, "text/html");
+      const updatedReport = updatedPage.getElementById(report.id);
+      const updatedYearSelect = updatedPage.getElementById(yearSelect.id);
+      const updatedCostCentreSelect = updatedPage.getElementById(costCentreSelect.id);
+      const updatedCheckboxContainers = checkboxContainers.map(({ id }) =>
+        updatedPage.getElementById(id),
+      );
+      if (!updatedReport?.querySelector("table") || !updatedYearSelect ||
+          !updatedCostCentreSelect || updatedCheckboxContainers.some((container) => !container)) {
+        throw new Error("Report response did not contain the report and filters");
       }
 
-      const costCentres = await response.json();
-      if (!Array.isArray(costCentres)) {
-        throw new Error("Cost-centre response was not a list");
+      if (!fromHistory) {
+        url.searchParams.set("year", updatedYearSelect.value);
+        url.searchParams.set("cc", updatedCostCentreSelect.value);
+        if (url.href !== location.href) history.pushState(null, "", url);
       }
-      if (requestId !== latestCostCentreRequest) return;
 
-      const options = [
-        new Option("Alla", "Alla"),
-        ...costCentres.map((costCentre) => new Option(costCentre, costCentre)),
-      ];
-      costCentreSelect.replaceChildren(...options);
-      costCentreSelect.value = costCentres.includes(selectedCostCentre)
-        ? selectedCostCentre
-        : "Alla";
+      appliedYear = updatedYearSelect.value;
+      appliedCostCentre = updatedCostCentreSelect.value;
+      appliedURL = location.href;
+      yearSelect.replaceChildren(...updatedYearSelect.children);
+      costCentreSelect.replaceChildren(...updatedCostCentreSelect.children);
+      yearSelect.value = appliedYear;
+      costCentreSelect.value = appliedCostCentre;
+      checkboxContainers.forEach((container, i) => {
+        container.hidden = updatedCheckboxContainers[i].hidden;
+        if (container.hidden) container.querySelector("input").checked = false;
+      });
+
+      report.replaceChildren(...updatedReport.children);
+      applyFilters();
+      report.dispatchEvent(new Event("report:updated", { bubbles: true }));
     } catch (error) {
-      if (requestId !== latestCostCentreRequest) return;
-      console.error("Could not fetch cost centres for the selected year:", error);
-      reportError.textContent =
-        "Kunde inte hämta resultatställena för valt år. Försök igen.";
+      if (signal.aborted) return;
+      console.error("Could not update the results report:", error);
+      yearSelect.value = appliedYear;
+      costCentreSelect.value = appliedCostCentre;
+      if (location.href !== appliedURL) history.replaceState(null, "", appliedURL);
+      reportError.textContent = "Kunde inte uppdatera rapporten. Försök igen.";
       reportError.hidden = false;
+    } finally {
+      if (!signal.aborted) report.removeAttribute("aria-busy");
     }
+  }
+
+  function refreshFromSelections() {
+    const url = new URL(reportForm.action);
+    url.searchParams.set("year", yearSelect.value);
+    url.searchParams.set("cc", costCentreSelect.value);
+    refreshReport(url);
+  }
+
+  yearSelect.addEventListener("change", refreshFromSelections);
+  costCentreSelect.addEventListener("change", refreshFromSelections);
+  reportForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    refreshFromSelections();
+  });
+  window.addEventListener("popstate", () => {
+    refreshReport(new URL(location.href), true);
   });
 
   function applyFilters() {
     const showUnspent = showUnspentCheck.checked;
     const showOnlyOverspent = showOverspentCheck.checked;
-    const filteredRows = document.querySelectorAll(
+    const filteredRows = report.querySelectorAll(
       ".unspent-line, .unspent-section, .not-overspent-line, " +
         ".not-overspent-secondary, .not-overspent-costcentre",
     );

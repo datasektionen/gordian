@@ -257,11 +257,54 @@ h1 {
   text-align: center;
 }
 
+.report-copy {
+  max-width: 760px;
+  margin: 8px auto;
+  padding-inline: 16px;
+}
+
+.page-title + br,
+.report-copy + br {
+  display: none;
+}
+
+.report-copy p {
+  margin: 6px 0;
+}
+
+#reportForm {
+  margin: 8px 0;
+}
+
+.report-intro,
+.report-warning {
+  margin: 10px auto;
+  max-width: 760px;
+}
+
+.report-intro p,
+.report-warning p {
+  margin: 6px 0;
+}
+
 form.centering {
   display: flex;
   flex-direction: column;
   align-items: center;
   flex-wrap: wrap;
+}
+
+.report-selects {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 12px;
+  max-width: calc(100% - 32px);
+}
+
+.report-selects select {
+  box-sizing: border-box;
+  width: 100%;
+  text-overflow: ellipsis;
 }
 
 .form-field {
@@ -280,20 +323,6 @@ form.centering select {
   border: 1px solid #ccc;
   border-radius: 4px;
   font-size: 14px;
-}
-
-form.centering button {
-  padding: 8px 16px;
-  background-color: #78909c;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-form.centering button:hover {
-  background-color: #607d8b;
 }
 
 .cost-left {

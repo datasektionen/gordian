@@ -1,61 +1,53 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 {{template "head.gohtml" .}}
 <body>
 <div id="methone-container-replace"></div>
 <div class="page-title">
     <h1>Resultatrapport</h1>
 </div>
-<div class="centering">
-<h2>Vad har spenderats på min budgetpost?</h2>
-</div>
 
 <br>
-<div class="centering">
-    <p>Nedan kan du se vad som har spenderats på en viss budgetpost.</p>
-    <p>Du kan sortera på både år och resultatställe.</p>
-    <p>Väljer du ett år så ser du endast de resultatställen som hade kostnader det året.</p>
-    <p class="hide-on-mobile">Väljer du det nuvarande året kan du även se vad som är budgetterat för posterna</p>
+<div class="centering report-copy">
+    <p>Filtrera på år och resultatställe. Året begränsar listan till resultatställen med utgifter det året. För innevarande år visas även budget och återstående belopp.</p>
 </div>
 <br>
-<div class="centering">
+<div class="centering report-copy">
     <p><strong>OBS!</strong></p>
-    <p><strong>Räknar endast med kvitton och fakturor i Cashflow</strong></p>
-    <p><strong>Den räknar inte med sektionskort, autogiro eller icke uppladdade fakturor</strong></p>
-    <p><strong>Budgetposter som byter namn eller flyttas kan inte matchas korrekt</strong></p>
-    <p><strong>Därför kan GOrdian inte antas ha fullständig korrekthet</strong></p>
-    <p><strong>Det är ditt ansvar att se till du tar hänsyn till detta när du använder informationen</strong></p>
+    <p><strong>GOrdian räknar endast med kvitton och fakturor registrerade i Cashflow. Namnbyten och flyttade budgetposter kan ge felaktiga matchningar. Det är ditt ansvar att kontrollera uppgifterna innan du använder dem.</strong></p>
 </div>
 <br>
-<form class="centering" id="reportForm">
-    <div class="form-field">
-        <label for="yearSelect" class="form-label">År:</label>
-        <select name="year" id="yearSelect" class="form-select">
-            <option {{if or (eq $.SelectedYear "Alla") (eq $.SelectedYear "")}}selected{{end}}>Alla</option>
-            {{range $_, $year := .years}}
-                <option {{if eq $year $.SelectedYear}}selected{{end}}>{{$year}}</option>
-            {{end}}
-        </select>
+<form class="centering" id="reportForm" action="/resultreport">
+    <div class="report-selects">
+        <div class="form-field">
+            <label for="yearSelect" class="form-label">År</label>
+            <select name="year" id="yearSelect" class="form-select">
+                <option {{if or (eq $.SelectedYear "Alla") (eq $.SelectedYear "")}}selected{{end}}>Alla</option>
+                {{range $_, $year := .years}}
+                    <option {{if eq $year $.SelectedYear}}selected{{end}}>{{$year}}</option>
+                {{end}}
+            </select>
+        </div>
+
+        <div class="form-field">
+            <label for="costCentreSelect" class="form-label">Resultatställe</label>
+            <select name="cc" id="costCentreSelect" class="form-select">
+                <option {{if or (eq $.SelectedCC "Alla") (eq $.SelectedCC "")}}selected{{end}}>Alla</option>
+                {{range $_, $CC := .CCList}}
+                    <option {{if eq $CC $.SelectedCC}}selected{{end}}>{{$CC}}</option>
+                {{end}}
+            </select>
+        </div>
     </div>
 
-    <div class="form-field">
-        <label for="costCentreSelect" class="form-label">Resultatställe:</label>
-        <select name="cc" id="costCentreSelect" class="form-select">
-            <option {{if or (eq $.SelectedCC "Alla") (eq $.SelectedCC "")}}selected{{end}}>Alla</option>
-            {{range $_, $CC := .CCList}}
-                <option {{if eq $CC $.SelectedCC}}selected{{end}}>{{$CC}}</option>
-            {{end}}
-        </select>
-    </div>
-
-    <div class="form-field" id="unspentCheckboxContainer" {{if not (eq $.CurrentYear $.SelectedYear)}}style="display: none;"{{end}}>
+    <div class="form-field" id="unspentCheckboxContainer" {{if not (eq $.CurrentYear $.SelectedYear)}}hidden{{end}}>
         <label for="showUnspentCheck" class="form-label">
             <input type="checkbox" name="showUnspent" id="showUnspentCheck" value="true">
-            Visa ospenderade budgetposter
+            Inkludera budgetposter utan registrerade utgifter
         </label>
     </div>
 
-    <div class="form-field" id="overspentCheckboxContainer" {{if not (eq $.CurrentYear $.SelectedYear)}}style="display: none;"{{end}}>
+    <div class="form-field" id="overspentCheckboxContainer" {{if not (eq $.CurrentYear $.SelectedYear)}}hidden{{end}}>
         <label for="showOverspentCheck" class="form-label">
             <input type="checkbox" name="showOverspent" id="showOverspentCheck" value="true">
             Visa endast sprängda budgetposter
@@ -63,12 +55,7 @@
     </div>
 
     <p id="reportError" role="alert" hidden></p>
-
-    <button class="form-button">
-        Visa
-    </button>
 </form>
-
 
 <div id="costCentre" lang="sv">
     <div id="content">
