@@ -151,12 +151,12 @@ h1 {
   white-space: nowrap;
 }
 
-#costCentre tbody tr:hover {
+#costCentre tbody tr:not(.row-details):hover {
   transition: none; /* Jävla Aurora */
   background-color: rgb(220, 220, 220) !important;
 }
 
-#costCentre table tr:nth-child(even) {
+#costCentre table tr:nth-child(even of :not(.row-details)) {
   background-color: #f2f2f2;
 }
 
@@ -164,9 +164,86 @@ h1 {
   transition: none; /* Jävla Aurora */
 }
 
+#costCentre table tr.row-details {
+  display: none;
+}
+
+#costCentre table tr.row-details > td {
+  text-align: left;
+  background-color: #fff;
+}
+
+.table-details-hint {
+  display: none;
+}
+
+.row-details dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 4px 8px 4px 1.5em;
+}
+
+.row-details dt {
+  font-weight: bold;
+}
+
+.row-details dd {
+  margin: 0;
+  text-align: right;
+}
+
 @media screen and (max-width: 720px) {
   .hide-on-mobile {
     display: none;
+  }
+
+  .table-details-hint {
+    display: block;
+    margin: 0 0 4px;
+    color: #666;
+    font-size: 0.9em;
+  }
+
+  #costCentre table :is(th, td):first-child {
+    max-width: none;
+    padding-right: 4px;
+  }
+
+  #costCentre table {
+    table-layout: auto !important;
+  }
+
+  #costCentre table :is(th, td):not(:first-child) {
+    width: 1%;
+  }
+
+  #costCentre table tr.expandable {
+    cursor: pointer;
+  }
+
+  #costCentre table tr.expandable > :first-child {
+    hyphens: auto;
+  }
+
+  #costCentre table tr.expandable[aria-expanded="true"] > :first-child {
+    position: relative;
+    padding-left: calc(5px + 1em);
+  }
+
+  #costCentre table tr.expandable[aria-expanded="true"] > :first-child::before {
+    content: "▾";
+    position: absolute;
+    left: 5px;
+  }
+
+  #costCentre table tr.expandable[aria-expanded="true"] > * {
+    background-color: #dedede !important;
+  }
+
+  #costCentre table tr.row-details {
+    display: table-row;
   }
 }
 
