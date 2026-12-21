@@ -5,6 +5,7 @@ const links = [
   { str: "Rambudget", href: "/framebudget" },
   { str: "Resultatrapport", href: "/resultreport" },
   { str: "Tidigare Budgetar", href: "/history" },
+  { str: "Cashflow", href: "https://cashflow.datasektionen.se/" },
 ];
 
 if (configScript.dataset.canAdmin === "true") {
