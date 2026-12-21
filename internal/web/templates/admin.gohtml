@@ -12,9 +12,9 @@
     <p>Den ska vara i xlsx format, annars så dör du</p>
     <p>Försök gärna att inte vispa runt så mycket med budgetposter,</p>
     <p>byter de namn eller sekundärt resultatställe kan GOrdian inte längre matcha dem korrekt</p>
-    <form action="/admin/upload" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; align-items: center;">
-        <input type="file" name="budgetFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="margin-bottom: 10px;">
-        <input type="submit" value="Ladda upp budget" style="margin-top: 10px;">
+    <form id="budget-upload-form" action="/admin/upload" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; align-items: center;">
+        <input type="file" name="budgetFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required style="margin-bottom: 10px;">
+        <input type="submit" value="Ladda upp budget" disabled style="margin-top: 10px;">
     </form>
     <br><br>
     <p>Filen du laddar upp måste följa ett specifikt format</p>
@@ -25,5 +25,6 @@
     <p>{{.motd}} © 2024 GOrdian</p>
     Budgetsystemet är skrivet av <a href="https://github.com/DouglasFischer">Douglas Fischer</a>
 </footer>
+<script defer src="/static/admin-upload.js"></script>
 </body>
 </html>
