@@ -12,14 +12,16 @@ import (
 type budgetUploadTime struct {
 	UploadedAt    time.Time
 	StockholmTime time.Time
+	FileAvailable bool
 }
 
 func getLatestBudgetUpload(ctx context.Context, db *sql.DB) (*budgetUploadTime, error) {
 	var upload budgetUploadTime
 	err := db.QueryRowContext(ctx, `
-		SELECT uploaded_at, uploaded_at AT TIME ZONE 'Europe/Stockholm'
+		SELECT uploaded_at, uploaded_at AT TIME ZONE 'Europe/Stockholm',
+		       filename IS NOT NULL AND file IS NOT NULL
 		FROM latest_budget_upload
-	`).Scan(&upload.UploadedAt, &upload.StockholmTime)
+	`).Scan(&upload.UploadedAt, &upload.StockholmTime, &upload.FileAvailable)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}

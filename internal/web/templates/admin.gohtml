@@ -9,12 +9,17 @@
 <main class="admin-upload" aria-labelledby="budget-upload-title">
     <h2 id="budget-upload-title">Ladda upp din budget här! </h2>
 
-</p>
     <form id="budget-upload-form" action="/admin/upload" method="post" enctype="multipart/form-data">
         <label for="budget-file">Välj en Excel-fil i .xlsx-format, annars så dör du</label>
-        <input id="budget-file" type="file" name="budgetFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="budget-file-format" required>
+        <input id="budget-file" type="file" name="budgetFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
         <input type="submit" value="Ladda upp budget" disabled>
     </form>
+    <p>
+        {{template "budget-upload-time.gohtml" .latestBudgetUpload}}
+        {{if and .latestBudgetUpload .latestBudgetUpload.FileAvailable}}
+        <br><a href="/admin/download">Ladda ner senast uppladdade budgeten</a>
+        {{end}}
+    </p>
     <div class="admin-upload-guide">
         <p>Följ samma struktur som i exempelbudgeten. Undvik gärna att vispa runt genom att byta namn på budgetposter eller flytta dem till ett annat sekundärt resultatställe, eftersom GOrdian då inte längre kan matcha dem i resultatrapporten.</p>
         <a href="/static/budgets/example_budget_2025.xlsx" download="Template.xlsx">Ladda ner exempelbudget (.xlsx)</a>

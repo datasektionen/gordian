@@ -1,15 +1,19 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 	"html/template"
 	"log/slog"
 	"math/rand"
+	"mime"
 	"net/http"
 	"strconv"
+	"time"
 
 	auth "github.com/datasektionen/GO-auth-yourself"
 	"github.com/datasektionen/GOrdian/internal/database"
@@ -48,6 +52,7 @@ func NewHandler(databases Databases) (http.Handler, error) {
 	authenticator.MountAuthRoutes(mux)
 	mux.Handle("/admin", authenticator.RequirePermissions("admin", "view-all")(route(databases, adminPage)))
 	mux.Handle("/admin/upload", authenticator.RequirePermissions("admin")(route(databases, uploadPage)))
+	mux.Handle("/admin/download", authenticator.RequirePermissions("admin")(route(databases, downloadBudgetPage)))
 	mux.Handle("/api/CostCentres", cors(route(databases, apiCostCentres)))
 	mux.Handle("/api/CostCentresByYear", cors(route(databases, apiCostCentresByYear)))
 	mux.Handle("/api/SecondaryCostCentres", cors(route(databases, apiSecondaryCostCentre)))
@@ -107,10 +112,15 @@ func formatMoney(value int) string {
 
 func adminPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
 	user, loggedIn := auth.FromContext(r.Context())
+	latestBudgetUpload, err := getLatestBudgetUpload(r.Context(), databases.DBGO)
+	if err != nil {
+		return err
+	}
 	if err := templates.ExecuteTemplate(w, "admin.gohtml", map[string]any{
-		"motd":     motdGenerator(),
-		"auth":     user,
-		"loggedIn": loggedIn,
+		"motd":               motdGenerator(),
+		"auth":               user,
+		"loggedIn":           loggedIn,
+		"latestBudgetUpload": latestBudgetUpload,
 	}); err != nil {
 		return fmt.Errorf("could not render template: %w", err)
 	}
@@ -130,17 +140,58 @@ func historyPage(w http.ResponseWriter, r *http.Request, databases Databases) er
 }
 
 func uploadPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
-	file, _, err := r.FormFile("budgetFile")
+	r.Body = http.MaxBytesReader(w, r.Body, database.MaxBudgetFileSize+(1<<20))
+	file, header, err := r.FormFile("budgetFile")
 	if err != nil {
+		var maxBytesError *http.MaxBytesError
+		if errors.As(err, &maxBytesError) {
+			http.Error(w, "Upload exceeds the 25 MiB limit", http.StatusRequestEntityTooLarge)
+			return nil
+		}
 		return fmt.Errorf("could not read file from form: %w", err)
 	}
 	defer file.Close()
 
-	if err := database.SaveBudget(r.Context(), file, databases.DBGO); err != nil {
+	if r.MultipartForm != nil {
+		defer r.MultipartForm.RemoveAll()
+	}
+
+	if err := database.SaveBudget(r.Context(), file, header.Filename, databases.DBGO); err != nil {
+		if errors.Is(err, database.ErrBudgetFileTooLarge) {
+			http.Error(w, "Upload exceeds the 25 MiB limit", http.StatusRequestEntityTooLarge)
+			return nil
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return nil
 	}
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	return nil
+}
+
+func downloadBudgetPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	var filename string
+	var file []byte
+	err := databases.DBGO.QueryRowContext(r.Context(), `
+		SELECT filename, file FROM latest_budget_upload
+		WHERE singleton = true AND filename IS NOT NULL AND file IS NOT NULL
+	`).Scan(&filename, &file)
+	if err == sql.ErrNoRows {
+		http.NotFound(w, r)
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("failed to load latest budget file: %w", err)
+	}
+
+	contentDisposition := mime.FormatMediaType("attachment", map[string]string{
+		"filename": filename,
+	})
+	if contentDisposition == "" {
+		return fmt.Errorf("failed to format budget download filename %q", filename)
+	}
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", contentDisposition)
+	http.ServeContent(w, r, filename, time.Time{}, bytes.NewReader(file))
 	return nil
 }
 
