@@ -1,0 +1,6 @@
+Senaste budgetuppladdning:
+{{with .}}
+<time datetime="{{.UploadedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.StockholmTime.Format "2006-01-02 kl. 15:04"}}</time>
+{{else}}
+datum saknas
+{{end}}
