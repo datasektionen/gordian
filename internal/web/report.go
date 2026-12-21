@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -86,7 +87,16 @@ func reportPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 		return fmt.Errorf("failed get scan CCList information from database: %v", err)
 	}
 
-	cashflowLines, err := getCashflowLines(databases.DBCF, selectedYear, r.FormValue("cc"))
+	selectedCC := r.FormValue("cc")
+	if selectedCC != "Alla" {
+		if i := slices.IndexFunc(CCList, func(cc string) bool { return strings.EqualFold(cc, selectedCC) }); selectedCC != "" && i >= 0 {
+			selectedCC = CCList[i]
+		} else {
+			selectedCC = "Alla"
+		}
+	}
+
+	cashflowLines, err := getCashflowLines(databases.DBCF, selectedYear, selectedCC)
 	if err != nil {
 		return fmt.Errorf("failed to get scan cashflow lines information from database: %v", err)
 	}
@@ -107,7 +117,7 @@ func reportPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 		"report":        structuredReport,
 		"CCList":        CCList,
 		"years":         years,
-		"SelectedCC":    r.FormValue("cc"),
+		"SelectedCC":    selectedCC,
 		"SelectedYear":  selectedYear,
 		"CurrentYear":   currentYear,
 	}); err != nil {
