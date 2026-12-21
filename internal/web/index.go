@@ -22,6 +22,10 @@ func indexPage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 	if err != nil {
 		return fmt.Errorf("failed to split cost centres on type: %v", err)
 	}
+	latestBudgetUpload, err := getLatestBudgetUpload(r.Context(), databases.DBGO)
+	if err != nil {
+		return err
+	}
 
 	//Mörkläggning av mottagningens budget
 	darkeningResp, err := http.Get("https://darkmode.datasektionen.se/")
@@ -56,13 +60,14 @@ func indexPage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 	//end of mörkläggning
 
 	if err := templates.ExecuteTemplate(w, "index.gohtml", map[string]any{
-		"motd":       motdGenerator(),
-		"committees": committeeCostCentres,
-		"partitions": partitionCostCentres,
-		"projects":   projectCostCentres,
-		"others":     otherCostCentres,
-		"auth":       user,
-		"loggedIn":   loggedIn,
+		"motd":               motdGenerator(),
+		"committees":         committeeCostCentres,
+		"partitions":         partitionCostCentres,
+		"projects":           projectCostCentres,
+		"others":             otherCostCentres,
+		"auth":               user,
+		"loggedIn":           loggedIn,
+		"latestBudgetUpload": latestBudgetUpload,
 	}); err != nil {
 		return fmt.Errorf("could not render template: %w", err)
 	}

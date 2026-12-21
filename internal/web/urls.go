@@ -134,9 +134,11 @@ func uploadPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 	if err != nil {
 		return fmt.Errorf("could not read file from form: %w", err)
 	}
-	err = database.SaveBudget(file, databases.DBGO)
-	if err != nil {
+	defer file.Close()
+
+	if err := database.SaveBudget(r.Context(), file, databases.DBGO); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return nil
 	}
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
 	return nil

@@ -41,7 +41,7 @@ h1 {
   align-items: start;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 clamp(10px, 4vw, 40px) 100px;
+  padding: 0 clamp(10px, 4vw, 40px) 12px;
 }
 
 #costCentreNames .costCentre-group {
@@ -64,12 +64,18 @@ h1 {
 
 .centre-links {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(10em, (100% - 10px) / 2), 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(10em, (100% - 10px) / 2), 1fr)
+  );
   gap: 10px;
 }
 
 .wide .centre-links {
-  grid-template-columns: repeat(auto-fill, minmax(min(13em, (100% - 10px) / 2), 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(13em, (100% - 10px) / 2), 1fr)
+  );
 }
 
 .centre-links a {
@@ -305,9 +311,20 @@ div.page-title {
   font-size: clamp(27px, 6px + 4.667vw, 42px) !important;
 }
 
+.latest-budget-upload {
+  color: #555;
+  margin: 0 10px 8px;
+  text-align: center;
+}
+
 .footer-toolbar {
   align-items: center;
   text-align: center;
+}
+
+.home-page > .footer-toolbar {
+  position: static;
+  padding-block: 12px;
 }
 
 .positive {
