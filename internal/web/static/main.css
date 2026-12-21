@@ -327,6 +327,39 @@ div.page-title {
   padding-block: 12px;
 }
 
+.admin-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.admin-page > .footer-toolbar {
+  position: static;
+  margin-top: auto;
+  padding-block: 12px;
+}
+
+.admin-upload {
+  width: min(640px, calc(100% - 32px));
+  margin: clamp(20px, 5vw, 48px) auto;
+  text-align: center;
+}
+
+.admin-upload form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-upload input[type="file"] {
+  max-width: 100%;
+}
+
+.admin-upload-guide {
+  margin-top: 24px;
+}
+
 .positive {
   color: #4caf50 !important;
 }

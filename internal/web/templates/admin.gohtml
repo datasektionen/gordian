@@ -1,26 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 {{template "head.gohtml" .}}
-<body>
+<body class="admin-page">
 <div id="methone-container-replace"></div>
 <div class="page-title">
     <h1>Admin</h1>
 </div>
-<div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
-    <br><br>
-    <p>Ladda upp din budget här!</p>
-    <p>Den ska vara i xlsx format, annars så dör du</p>
-    <p>Försök gärna att inte vispa runt så mycket med budgetposter,</p>
-    <p>byter de namn eller sekundärt resultatställe kan GOrdian inte längre matcha dem korrekt</p>
-    <form id="budget-upload-form" action="/admin/upload" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; align-items: center;">
-        <input type="file" name="budgetFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required style="margin-bottom: 10px;">
-        <input type="submit" value="Ladda upp budget" disabled style="margin-top: 10px;">
+<main class="admin-upload" aria-labelledby="budget-upload-title">
+    <h2 id="budget-upload-title">Ladda upp din budget här! </h2>
+
+</p>
+    <form id="budget-upload-form" action="/admin/upload" method="post" enctype="multipart/form-data">
+        <label for="budget-file">Välj en Excel-fil i .xlsx-format, annars så dör du</label>
+        <input id="budget-file" type="file" name="budgetFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="budget-file-format" required>
+        <input type="submit" value="Ladda upp budget" disabled>
     </form>
-    <br><br>
-    <p>Filen du laddar upp måste följa ett specifikt format</p>
-    <p>Ladda ner exempelbudget nedan</p>
-    <a href="/static/budgets/example_budget_2025.xlsx" download="Template.xlsx">Ladda ner</a>
-</div>
+    <div class="admin-upload-guide">
+        <p>Följ samma struktur som i exempelbudgeten. Undvik gärna att vispa runt genom att byta namn på budgetposter eller flytta dem till ett annat sekundärt resultatställe, eftersom GOrdian då inte längre kan matcha dem i resultatrapporten.</p>
+        <a href="/static/budgets/example_budget_2025.xlsx" download="Template.xlsx">Ladda ner exempelbudget (.xlsx)</a>
+    </div>
+</main>
 <footer class="footer-toolbar">
     <p>{{.motd}} © 2024 GOrdian</p>
     Budgetsystemet är skrivet av <a href="https://github.com/DouglasFischer">Douglas Fischer</a>
