@@ -1,57 +1,56 @@
 package database
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 
 	"github.com/datasektionen/GOrdian/internal/excel"
-	_ "github.com/lib/pq"
 )
 
-func InsertCostCentres(db *sql.DB, costCentres []excel.CostCentre) error {
-	var costCentresInsertStatementDynamic = `INSERT INTO "cost_centres"("id", "name", "type") values($1, $2, $3)`
-	fmt.Println(costCentresInsertStatementDynamic)
+func insertCostCentres(ctx context.Context, tx *sql.Tx, costCentres []excel.CostCentre) error {
+	const statement = `INSERT INTO "cost_centres"("id", "name", "type") values($1, $2, $3)`
+	fmt.Println(statement)
 	for _, costCentre := range costCentres {
-		_, err := db.Exec(costCentresInsertStatementDynamic, costCentre.CostCentreID, costCentre.CostCentreName, costCentre.CostCentreType)
+		_, err := tx.ExecContext(ctx, statement, costCentre.CostCentreID, costCentre.CostCentreName, costCentre.CostCentreType)
 		if err != nil {
-			return fmt.Errorf("failed to insert cost centre in database: %v", err)
+			return fmt.Errorf("failed to insert cost centre in database: %w", err)
 		}
 	}
 	fmt.Println(costCentres[0])
 	return nil
 }
 
-func InsertSecondaryCostCentres(db *sql.DB, secondaryCostCentres []excel.SecondaryCostCentre) error {
-	var secondaryCostCentresInsertStatementDynamic = `INSERT INTO "secondary_cost_centres"("id", "name", "cost_centre_id") values($1, $2, $3)`
-	fmt.Println(secondaryCostCentresInsertStatementDynamic)
+func insertSecondaryCostCentres(ctx context.Context, tx *sql.Tx, secondaryCostCentres []excel.SecondaryCostCentre) error {
+	const statement = `INSERT INTO "secondary_cost_centres"("id", "name", "cost_centre_id") values($1, $2, $3)`
+	fmt.Println(statement)
 	for _, secondaryCostCentre := range secondaryCostCentres {
-		_, err := db.Exec(secondaryCostCentresInsertStatementDynamic, secondaryCostCentre.SecondaryCostCentreID, secondaryCostCentre.SecondaryCostCentreName, secondaryCostCentre.CostCentreID)
+		_, err := tx.ExecContext(ctx, statement, secondaryCostCentre.SecondaryCostCentreID, secondaryCostCentre.SecondaryCostCentreName, secondaryCostCentre.CostCentreID)
 		if err != nil {
-			return fmt.Errorf("failed to insert secondary cost centre in database: %v", err)
+			return fmt.Errorf("failed to insert secondary cost centre in database: %w", err)
 		}
 	}
 	fmt.Println(secondaryCostCentres[0])
 	return nil
 }
 
-func InsertBudgetLines(db *sql.DB, budgetLines []excel.BudgetLine) error {
-	var insertBudgetLinesStatementDynamic = `INSERT INTO "budget_lines"("id", "name", "income", "expense", "comment", "account", "secondary_cost_centre_id") values($1, $2, $3, $4, $5, $6, $7)`
-	fmt.Println(insertBudgetLinesStatementDynamic)
+func insertBudgetLines(ctx context.Context, tx *sql.Tx, budgetLines []excel.BudgetLine) error {
+	const statement = `INSERT INTO "budget_lines"("id", "name", "income", "expense", "comment", "account", "secondary_cost_centre_id") values($1, $2, $3, $4, $5, $6, $7)`
+	fmt.Println(statement)
 	for _, budgetLine := range budgetLines {
-		_, err := db.Exec(insertBudgetLinesStatementDynamic, budgetLine.BudgetLineID, budgetLine.BudgetLineName, budgetLine.BudgetLineIncome, budgetLine.BudgetLineExpense, budgetLine.BudgetLineComment, budgetLine.BudgetLineAccount, budgetLine.SecondaryCostCentreID)
+		_, err := tx.ExecContext(ctx, statement, budgetLine.BudgetLineID, budgetLine.BudgetLineName, budgetLine.BudgetLineIncome, budgetLine.BudgetLineExpense, budgetLine.BudgetLineComment, budgetLine.BudgetLineAccount, budgetLine.SecondaryCostCentreID)
 		if err != nil {
-			return fmt.Errorf("failed to insert budget line in database: %v", err)
+			return fmt.Errorf("failed to insert budget line in database: %w", err)
 		}
 	}
 	fmt.Println(budgetLines[0])
 	return nil
 }
 
-func WipeDatabase(db *sql.DB) error {
-	var truncateStatement = `TRUNCATE "budget_lines" , "cost_centres", "secondary_cost_centres"`
-	_, err := db.Exec(truncateStatement)
-	if err != nil {
-		return fmt.Errorf("failed to truncate database: %v", err)
+func wipeBudget(ctx context.Context, tx *sql.Tx) error {
+	const statement = `TRUNCATE "budget_lines", "cost_centres", "secondary_cost_centres"`
+	if _, err := tx.ExecContext(ctx, statement); err != nil {
+		return fmt.Errorf("failed to clear previous budget: %w", err)
 	}
 	return nil
 }

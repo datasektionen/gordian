@@ -1,11 +1,33 @@
 package web
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/datasektionen/GOrdian/internal/excel"
 )
+
+type budgetUploadTime struct {
+	UploadedAt    time.Time
+	StockholmTime time.Time
+}
+
+func getLatestBudgetUpload(ctx context.Context, db *sql.DB) (*budgetUploadTime, error) {
+	var upload budgetUploadTime
+	err := db.QueryRowContext(ctx, `
+		SELECT uploaded_at, uploaded_at AT TIME ZONE 'Europe/Stockholm'
+		FROM latest_budget_upload
+	`).Scan(&upload.UploadedAt, &upload.StockholmTime)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to read latest budget upload time: %w", err)
+	}
+	return &upload, nil
+}
 
 func getBudgetLinesByCostCentreID(db *sql.DB, costCentreID int) ([]excel.BudgetLine, error) {
 	var budgetLinesGetStatementStatic = `

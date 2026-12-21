@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 {{template "head.gohtml" .}}
-<body>
+<body class="home-page">
 <div>
     <div id="methone-container-replace"></div>
     <div class="page-title">
@@ -41,8 +41,15 @@
             </div>
         </div>
     </div>
-    <br/>
     </div>
+    <p class="latest-budget-upload" lang="sv">
+        Senaste budgetuppladdning:
+        {{with .latestBudgetUpload}}
+        <time datetime="{{.UploadedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.StockholmTime.Format "2006-01-02 kl. 15:04"}}</time>
+        {{else}}
+        datum saknas
+        {{end}}
+    </p>
     <footer class="footer-toolbar">
         <p>{{ .motd }} © 2024 GOrdian</p>
         Budgetsystemet är skrivet av <a href="https://github.com/DouglasFischer">Douglas Fischer</a>
