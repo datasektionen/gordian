@@ -4,28 +4,21 @@
 <body>
 <div id="methone-container-replace"></div>
 <div class="page-title">
-    <h1>Tidigare Budgetar</h1>
+    <h1>Budgetarkiv</h1>
 </div>
 <div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
     <br><br>
-    <p>Här kan du se budgetar från tidigare år</p>
-    <p>Klicka på en budget för att ladda ner den</p>
+    <p>Här kan du ladda ner budgetar från tidigare år.</p>
     <br><br>
-    <a href="/static/budgets/budget_2025.xlsx" download="data_budget_2025.xlsx">Budget 2025</a>
-    <a href="/static/budgets/budget_2024.xlsx" download="data_budget_2024.xlsx">Budget 2024</a>
-    <a href="/static/budgets/budget_2023.xlsx" download="data_budget_2023.xlsx">Budget 2023</a>
-    <a href="/static/budgets/budget_2022.xlsx" download="data_budget_2022.xlsx">Budget 2022</a>
-    <a href="/static/budgets/budget_2021.xlsx" download="data_budget_2021.xlsx">Budget 2021</a>
-    <a href="/static/budgets/budget_2020.xlsx" download="data_budget_2020.xlsx">Budget 2020</a>
-    <a href="/static/budgets/budget_2019.xlsx" download="data_budget_2019.xlsx">Budget 2019</a>
-    <a href="/static/budgets/budget_2018.xlsx" download="data_budget_2018.xlsx">Budget 2018</a>
-    <a href="/static/budgets/budget_2017.xlsx" download="data_budget_2017.xlsx">Budget 2017</a>
-    <a href="/static/budgets/budget_2016.xlsx" download="data_budget_2016.xlsx">Budget 2016</a>
-    <a href="/static/budgets/budget_2015.xlsx" download="data_budget_2015.xlsx">Budget 2015</a>
-    <a href="/static/budgets/budget_2014.xlsx" download="data_budget_2014.xlsx">Budget 2014</a>
-    <a href="/static/budgets/budget_2013.xlsx" download="data_budget_2013.xlsx">Budget 2013</a>
-    <a href="/static/budgets/budget_2012.xlsx" download="data_budget_2012.xlsx">Budget 2012</a>
-    <a href="/static/budgets/budget_2011.pdf" download="data_budget_2011.pdf">Budget 2011</a>
+    <ul class="budget-archive" lang="sv">
+        {{range .archive}}
+        <li>
+            <strong>Budget {{.Year}}</strong>
+            {{if .Browsable}}<a href="/?year={{.Year}}" aria-label="Visa budget {{.Year}}">Visa</a>{{end}}
+            {{if .DownloadURL}}<a href="{{.DownloadURL}}" download aria-label="Ladda ner budget {{.Year}}">Ladda ner</a>{{end}}
+        </li>
+        {{end}}
+    </ul>
 </div>
 <footer class="footer-toolbar">
     <p>{{.motd}} © 2024 GOrdian</p>

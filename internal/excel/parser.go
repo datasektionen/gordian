@@ -63,6 +63,9 @@ func ReadExcel(fileReader io.Reader) ([]CostCentre, []SecondaryCostCentre, []Bud
 	}()
 
 	sheets := readSheets(file)
+	if len(sheets) < 2 {
+		return nil, nil, nil, fmt.Errorf("budget workbook must contain an overview and at least one cost centre sheet")
+	}
 
 	var costCentres []CostCentre
 	var secondaryCostCentres []SecondaryCostCentre
@@ -88,6 +91,9 @@ func ReadExcel(fileReader io.Reader) ([]CostCentre, []SecondaryCostCentre, []Bud
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("failed to read columns for sheet %s: %v", sheetName, err)
 		}
+		if len(cols) <= columnExpense || len(cols[columnSecondaryCostCentres]) == 0 {
+			return nil, nil, nil, fmt.Errorf("sheet %q is missing required budget columns", sheetName)
+		}
 
 		costCentreName, err := readCell(file, sheetName, costCentreNameCell)
 		if err != nil {
@@ -101,7 +107,7 @@ func ReadExcel(fileReader io.Reader) ([]CostCentre, []SecondaryCostCentre, []Bud
 
 		convertedCostCentreType, err := convertCostCentreTypeToEnglish(costCentreType)
 		if err != nil {
-			return nil, nil, nil, fmt.Errorf("failed to convert cost centre type \"%s\" to english: %v", costCentreType, err)
+			return nil, nil, nil, fmt.Errorf("sheet %q: failed to convert cost centre type \"%s\" in cell %s to english: %v", sheetName, costCentreType, costCentreTypeCell, err)
 		}
 
 		//Create costCentre object
@@ -135,14 +141,15 @@ func ReadExcel(fileReader io.Reader) ([]CostCentre, []SecondaryCostCentre, []Bud
 			secondaryCostCentres = append(secondaryCostCentres, secondaryCostCentre)
 
 			//loops over the column containing budget lines. Starting one row below the current sec cost centre
-			for colCellIndex, budgetLineName := range cols[columnBudgetLineNames][secondaryCostCentreIndex+1:] {
+			for row := secondaryCostCentreIndex + 1; row < len(cols[columnBudgetLineNames]); row++ {
+				budgetLineName := cols[columnBudgetLineNames][row]
 				if budgetLineName == "" {
 					//When encountering an empty cell we have gone through all relevant budget lines
 					fmt.Print("\n")
 					break
 				} else {
 					budgetLineAccount, budgetLineIncomeString, budgetLineExpenseString, budgetLineComment :=
-						getBudgetLineData(secondaryCostCentreIndex, colCellIndex, cols)
+						getBudgetLineData(row, cols)
 
 					budgetLineIncome, err := sanitizeBudgetValue(budgetLineIncomeString, secondaryCostCentre)
 					if err != nil {
@@ -251,15 +258,14 @@ func getSecondaryCostCentreByIndex(secondaryCostCentreIndex int, cols [][]string
 	return cols[columnSecondaryCostCentres][secondaryCostCentreIndex]
 }
 
-func getBudgetLineData(secondaryCostCentreIndex int, colCellIndex int, cols [][]string) (string, string, string, string) {
-
-	//Find all relevant data
-	//0s are gotten without kr for some reason
-	account := cols[columnAccount][colCellIndex+secondaryCostCentreIndex+1]
-	income := cols[columnIncome][colCellIndex+secondaryCostCentreIndex+1]
-	expense := cols[columnExpense][colCellIndex+secondaryCostCentreIndex+1]
-	comment := cols[columnComment][colCellIndex+secondaryCostCentreIndex+1]
-	return account, income, expense, comment
+func getBudgetLineData(row int, cols [][]string) (string, string, string, string) {
+	cell := func(col int) string {
+		if col >= len(cols) || row >= len(cols[col]) {
+			return ""
+		}
+		return cols[col][row]
+	}
+	return cell(columnAccount), cell(columnIncome), cell(columnExpense), cell(columnComment)
 }
 
 func convertCostCentreTypeToEnglish(costCentreType string) (string, error) {

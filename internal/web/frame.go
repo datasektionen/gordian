@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"strings"
 
 	auth "github.com/datasektionen/GO-auth-yourself"
 	"github.com/datasektionen/GOrdian/internal/excel"
@@ -20,7 +21,11 @@ type FrameLine struct {
 
 func framePage(w http.ResponseWriter, r *http.Request, databases Databases) error {
 	user, loggedIn := auth.FromContext(r.Context())
-	budgetLines, err := getFrameLines(databases.DBGO)
+	budget, err := selectBudget(w, r, databases.DBGO)
+	if err != nil || budget.Year == 0 {
+		return err
+	}
+	budgetLines, err := getFrameLines(databases.DBGO, budget.Year)
 	if err != nil {
 		return fmt.Errorf("failed get scan budget lines information from database: %v", err)
 	}
@@ -41,13 +46,14 @@ func framePage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 		"sumotherframeline":     sumOtherFrameLine,
 		"auth":                  user,
 		"loggedIn":              loggedIn,
+		"budget":                budget,
 	}); err != nil {
 		return fmt.Errorf("could not render template: %w", err)
 	}
 	return nil
 }
 
-func getFrameLines(db *sql.DB) ([]excel.BudgetLine, error) {
+func getFrameLines(db *sql.DB, year int) ([]excel.BudgetLine, error) {
 	var frameLinesGetStatementStatic = `
 		SELECT
     		SUM(income),
@@ -58,11 +64,14 @@ func getFrameLines(db *sql.DB) ([]excel.BudgetLine, error) {
 			cost_centres.type
 		FROM budget_lines
 		JOIN secondary_cost_centres ON secondary_cost_centres.id = secondary_cost_centre_id
+			AND secondary_cost_centres.year = budget_lines.year
 		JOIN cost_centres ON secondary_cost_centres.cost_centre_id = cost_centres.id
+			AND cost_centres.year = secondary_cost_centres.year
+		WHERE budget_lines.year = $1
 		GROUP BY cost_centres.id, cost_centres.name, cost_centres.type, secondary_cost_centres.name ILIKE '%Internt%'
-		ORDER BY LOWER(cost_centres.name), secondary_cost_centres.name ILIKE '%Internt%'
+		ORDER BY LOWER(cost_centres.name), cost_centres.id, secondary_cost_centres.name ILIKE '%Internt%'
 	`
-	result, err := db.Query(frameLinesGetStatementStatic)
+	result, err := db.Query(frameLinesGetStatementStatic, year)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get framelines from database: %v", err)
 	}
@@ -119,20 +128,23 @@ func generateFrameLines(frameLines []excel.BudgetLine) ([]FrameLine, []FrameLine
 		frameLineInternal := 0
 		frameLineResult := 0
 
-		// each CC appears twice, once for internal costs, once for the rest
-		// both are handled i and i+1
-		// skippidi makes sure that the loop incements by two
-		if i+1 < len(frameLines) && frameLines[i+1].CostCentreName == frameLineName {
+		// Adjacent groups are combined; only internal groups add to the internal total.
+		if i+1 < len(frameLines) && frameLines[i+1].CostCentreID == frameLine.CostCentreID {
 			frameLineIncome += frameLines[i+1].BudgetLineIncome
 			frameLineExpense += frameLines[i+1].BudgetLineExpense
-			frameLineInternal = frameLines[i+1].BudgetLineIncome + frameLines[i+1].BudgetLineExpense
+			if strings.EqualFold(frameLine.SecondaryCostCentreName, "true") {
+				frameLineInternal += frameLine.BudgetLineIncome + frameLine.BudgetLineExpense
+			}
+			if strings.EqualFold(frameLines[i+1].SecondaryCostCentreName, "true") {
+				frameLineInternal += frameLines[i+1].BudgetLineIncome + frameLines[i+1].BudgetLineExpense
+			}
 			skippidi = true
+		} else if strings.EqualFold(frameLine.SecondaryCostCentreName, "true") {
+			frameLineInternal = frameLine.BudgetLineIncome + frameLine.BudgetLineExpense
 		}
 
 		frameLineResult = frameLineIncome + frameLineExpense
-
 		frameLineType := frameLine.CostCentreType
-
 		reconstructedFrameLine := FrameLine{frameLineName, frameLineIncome, frameLineExpense, frameLineInternal, frameLineResult, frameLineType}
 
 		if frameLineType != "projectX" {
@@ -142,14 +154,12 @@ func generateFrameLines(frameLines []excel.BudgetLine) ([]FrameLine, []FrameLine
 			totalFrameLine.FrameLineResult += frameLineResult
 		}
 
-		switch frameLine.CostCentreType {
+		switch frameLineType {
 		case "committee":
 			committeeFrameLines = append(committeeFrameLines, reconstructedFrameLine)
 		case "partition":
 			partitionFrameLines = append(partitionFrameLines, reconstructedFrameLine)
-		case "project":
-			projectFrameLines = append(projectFrameLines, reconstructedFrameLine)
-		case "projectX":
+		case "project", "projectX":
 			projectFrameLines = append(projectFrameLines, reconstructedFrameLine)
 		case "other":
 			otherFrameLines = append(otherFrameLines, reconstructedFrameLine)

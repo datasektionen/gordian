@@ -63,22 +63,28 @@ h1 {
 }
 
 .centre-links {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(10em, (100% - 10px) / 2), 1fr)
-  );
+  --centre-button-width: 160px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
 }
 
 .wide .centre-links {
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(13em, (100% - 10px) / 2), 1fr)
-  );
+  --centre-button-width: 208px;
+}
+
+.centre-empty {
+  margin: 0;
+  color: #555;
+  font-size: 16px;
+  text-align: center;
 }
 
 .centre-links a {
+  box-sizing: border-box;
+  flex: 0 0 min(var(--centre-button-width), (100% - 10px) / 2);
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -155,6 +161,13 @@ h1 {
 
 #costCentre table :is(th, td):not(:first-child) {
   white-space: nowrap;
+}
+
+#costCentre #content table tr td.frame-empty {
+  max-width: none;
+  color: #666;
+  font-style: italic;
+  text-align: left;
 }
 
 #costCentre tbody tr:not(.row-details):hover {
@@ -340,6 +353,100 @@ div.page-title {
   font-size: clamp(27px, 6px + 4.667vw, 42px) !important;
 }
 
+.page-title h1.budget-title {
+  padding-inline: 16px;
+}
+
+.budget-year-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.budget-title .budget-year-dropdown button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid rgb(255 255 255 / 65%);
+  padding: 0 0.08em 0.04em;
+  cursor: pointer;
+}
+
+.budget-title .budget-year-dropdown button:hover,
+.budget-title .budget-year-dropdown button[aria-expanded="true"] {
+  background: rgb(255 255 255 / 12%);
+}
+
+.budget-title .budget-year-dropdown button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.budget-year-dropdown button::after {
+  content: "";
+  width: 0.22em;
+  height: 0.22em;
+  border-right: 0.07em solid currentColor;
+  border-bottom: 0.07em solid currentColor;
+  transform: translateY(-0.06em) rotate(45deg);
+}
+
+.budget-year-options {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: min(16rem, 45vh);
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid #cfd8dc;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+}
+
+.budget-title .budget-year-options a {
+  display: block;
+  padding: 8px 4px;
+  border-radius: 4px;
+  color: #263238;
+  font-size: 16px;
+  font-weight: normal;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.budget-title .budget-year-options a[aria-current="page"] {
+  background: #eceff1;
+  font-weight: bold;
+}
+
+.budget-title .budget-year-options a:hover,
+.budget-title .budget-year-options a:focus-visible {
+  background: #cfd8dc;
+  outline-offset: -2px;
+}
+
+.budget-year-notice {
+  margin: 8px 16px;
+  text-align: center;
+}
+
+.budget-archive {
+  list-style: none;
+  padding: 0;
+}
+
+.budget-archive li {
+  margin-bottom: 8px;
+}
+
+.budget-archive a {
+  margin-inline-start: 12px;
+}
+
 .latest-budget-upload {
   color: #555;
   margin: 0 10px 8px;
@@ -371,6 +478,7 @@ div.page-title {
 .admin-upload {
   width: min(640px, calc(100% - 32px));
   margin: clamp(20px, 5vw, 48px) auto;
+  margin-top: 20px;
   text-align: center;
 }
 
@@ -381,12 +489,92 @@ div.page-title {
   gap: 10px;
 }
 
+.admin-upload-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.admin-upload button[type="submit"],
+.admin-upload input[type="submit"] {
+  padding: 10px 16px 8px;
+  border: 0;
+  border-radius: 10px;
+  background-color: #d4d4d4;
+  color: #000;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.admin-upload button[type="submit"]:hover:enabled,
+.admin-upload button[type="submit"]:focus-visible,
+.admin-upload input[type="submit"]:hover:enabled,
+.admin-upload input[type="submit"]:focus-visible {
+  background-color: #bdbdbd;
+}
+
+.admin-upload button[type="submit"]:disabled,
+.admin-upload input[type="submit"]:disabled {
+  color: #777;
+  cursor: not-allowed;
+}
+
 .admin-upload input[type="file"] {
   max-width: 100%;
 }
 
 .admin-upload-guide {
   margin-top: 24px;
+}
+
+.admin-saved-budgets {
+  margin-top: 32px;
+}
+
+.admin-budget-list {
+  list-style: none;
+  width: min(100%, 400px);
+  margin: 8px auto 0;
+  padding: 0;
+  text-align: start;
+}
+
+.admin-budget-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 8px;
+}
+
+.admin-budget-list li + li {
+  border-top: 1px solid #cfd8dc;
+}
+
+.admin-budget-list a {
+  text-decoration: underline;
+}
+
+.admin-archive-sync {
+  margin-top: 32px;
+}
+
+.admin-sync-results {
+  width: min(100%, 600px);
+}
+
+.admin-sync-results pre {
+  grid-column: 1 / -1;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.85em;
+}
+
+.admin-sync-results .sync-failed {
+  color: #c62828;
 }
 
 .positive {

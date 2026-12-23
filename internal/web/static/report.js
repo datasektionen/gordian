@@ -1,15 +1,11 @@
 (() => {
   const yearSelect = document.getElementById("yearSelect");
   const costCentreSelect = document.getElementById("costCentreSelect");
-  const showUnspentCheck = document.getElementById("showUnspentCheck");
   const showOverspentCheck = document.getElementById("showOverspentCheck");
+  const overspentCheckboxContainer = document.getElementById("overspentCheckboxContainer");
   const reportForm = document.getElementById("reportForm");
   const reportError = document.getElementById("reportError");
   const report = document.getElementById("costCentre");
-  const checkboxContainers = [
-    document.getElementById("unspentCheckboxContainer"),
-    document.getElementById("overspentCheckboxContainer"),
-  ];
   let request;
   let appliedYear = yearSelect.value;
   let appliedCostCentre = costCentreSelect.value;
@@ -34,11 +30,11 @@
       const updatedReport = updatedPage.getElementById(report.id);
       const updatedYearSelect = updatedPage.getElementById(yearSelect.id);
       const updatedCostCentreSelect = updatedPage.getElementById(costCentreSelect.id);
-      const updatedCheckboxContainers = checkboxContainers.map(({ id }) =>
-        updatedPage.getElementById(id),
+      const updatedOverspentCheckboxContainer = updatedPage.getElementById(
+        overspentCheckboxContainer.id,
       );
       if (!updatedReport?.querySelector("table") || !updatedYearSelect ||
-          !updatedCostCentreSelect || updatedCheckboxContainers.some((container) => !container)) {
+          !updatedCostCentreSelect || !updatedOverspentCheckboxContainer) {
         throw new Error("Report response did not contain the report and filters");
       }
 
@@ -55,10 +51,8 @@
       costCentreSelect.replaceChildren(...updatedCostCentreSelect.children);
       yearSelect.value = appliedYear;
       costCentreSelect.value = appliedCostCentre;
-      checkboxContainers.forEach((container, i) => {
-        container.hidden = updatedCheckboxContainers[i].hidden;
-        if (container.hidden) container.querySelector("input").checked = false;
-      });
+      overspentCheckboxContainer.hidden = updatedOverspentCheckboxContainer.hidden;
+      if (overspentCheckboxContainer.hidden) showOverspentCheck.checked = false;
 
       report.replaceChildren(...updatedReport.children);
       applyFilters();
@@ -94,38 +88,16 @@
   });
 
   function applyFilters() {
-    const showUnspent = showUnspentCheck.checked;
-    const showOnlyOverspent = showOverspentCheck.checked;
     const filteredRows = report.querySelectorAll(
-      ".unspent-line, .unspent-section, .not-overspent-line, " +
-        ".not-overspent-secondary, .not-overspent-costcentre",
+      ".not-overspent-line, .not-overspent-secondary, .not-overspent-costcentre",
     );
 
     filteredRows.forEach((row) => {
-      const isUnspent =
-        row.classList.contains("unspent-line") ||
-        row.classList.contains("unspent-section");
-      const isNotOverspent = [
-        "not-overspent-line",
-        "not-overspent-secondary",
-        "not-overspent-costcentre",
-      ].some((className) => row.classList.contains(className));
-      row.style.display =
-        (!showUnspent && isUnspent) || (showOnlyOverspent && isNotOverspent)
-          ? "none"
-          : "";
+      row.style.display = showOverspentCheck.checked ? "none" : "";
     });
   }
 
-  showUnspentCheck.addEventListener("change", () => {
-    if (showUnspentCheck.checked) showOverspentCheck.checked = false;
-    applyFilters();
-  });
-
-  showOverspentCheck.addEventListener("change", () => {
-    if (showOverspentCheck.checked) showUnspentCheck.checked = false;
-    applyFilters();
-  });
+  showOverspentCheck.addEventListener("change", applyFilters);
 
   applyFilters();
 })();

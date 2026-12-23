@@ -12,18 +12,56 @@
     <form id="budget-upload-form" action="/admin/upload" method="post" enctype="multipart/form-data">
         <label for="budget-file">Välj en Excel-fil i .xlsx-format, annars så dör du</label>
         <input id="budget-file" type="file" name="budgetFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
-        <input type="submit" value="Ladda upp budget" disabled>
+        <div class="admin-upload-buttons">
+            {{range .uploadYears}}
+            <button type="submit" name="year" value="{{.}}" disabled>Ladda upp budget för {{.}}</button>
+            {{end}}
+        </div>
     </form>
-    <p>
-        {{template "budget-upload-time.gohtml" .latestBudgetUpload}}
-        {{if and .latestBudgetUpload .latestBudgetUpload.FileAvailable}}
-        <br><a href="/admin/download">Ladda ner senast uppladdade budgeten</a>
-        {{end}}
-    </p>
     <div class="admin-upload-guide">
         <p>Följ samma struktur som i exempelbudgeten. Undvik gärna att vispa runt genom att byta namn på budgetposter eller flytta dem till ett annat sekundärt resultatställe, eftersom GOrdian då inte längre kan matcha dem i resultatrapporten.</p>
         <a href="/static/budgets/example_budget_2025.xlsx" download="Template.xlsx">Ladda ner exempelbudget (.xlsx)</a>
     </div>
+    <section class="admin-saved-budgets" aria-labelledby="saved-budgets-title">
+        <h2 id="saved-budgets-title">Uppladdade budgetar</h2>
+        {{if .budget.StoredBudgets}}
+        {{$canDownload := .auth.HasAnyPermission "admin"}}
+        <ul class="admin-budget-list" role="list">
+            {{range .budget.StoredBudgets}}
+            <li>
+                <strong>{{.Year}}</strong>
+                <span>{{template "budget-upload-timestamp" .UploadTime}}</span>
+                {{if and $canDownload .FileAvailable}}
+                <a href="/admin/download?year={{.Year}}" aria-label="Ladda ner budget {{.Year}}">Ladda ner</a>
+                {{end}}
+            </li>
+            {{end}}
+        </ul>
+        {{else}}
+        <p>Inga uppladdade budgetar.</p>
+        {{end}}
+    </section>
+    {{if .auth.HasAnyPermission "admin"}}
+    <section class="admin-archive-sync" aria-labelledby="archive-sync-title">
+        <h2 id="archive-sync-title">Synka budgetar från arkivet</h2>
+        <p>Importerar alla budgetar i arkivet (static/budgets). Arkivfilen ersätter den uppladdade budgeten för samma år. Se till att ladda upp det gångna årets budget i arkivet vid årskiftet.</p>
+        <form action="/admin/sync" method="post">
+            <input type="submit" value="Synka från arkivet">
+        </form>
+        {{if .syncResults}}
+        <ul class="admin-budget-list admin-sync-results" role="list">
+            {{range .syncResults}}
+            <li{{if .Failed}} class="sync-failed"{{end}}>
+                <strong>{{.Year}}</strong>
+                <span>{{.Filename}}</span>
+                <span>{{.Status}}</span>
+                {{if .Error}}<pre>{{.Error}}</pre>{{end}}
+            </li>
+            {{end}}
+        </ul>
+        {{end}}
+    </section>
+    {{end}}
 </main>
 <footer class="footer-toolbar">
     <p>{{.motd}} © 2024 GOrdian</p>

@@ -1,7 +1,6 @@
 package web
 
 import (
-	"context"
 	"database/sql"
 	"fmt"
 	"time"
@@ -10,28 +9,14 @@ import (
 )
 
 type budgetUploadTime struct {
-	UploadedAt    time.Time
-	StockholmTime time.Time
-	FileAvailable bool
+	UploadedAt time.Time
 }
 
-func getLatestBudgetUpload(ctx context.Context, db *sql.DB) (*budgetUploadTime, error) {
-	var upload budgetUploadTime
-	err := db.QueryRowContext(ctx, `
-		SELECT uploaded_at, uploaded_at AT TIME ZONE 'Europe/Stockholm',
-		       filename IS NOT NULL AND file IS NOT NULL
-		FROM latest_budget_upload
-	`).Scan(&upload.UploadedAt, &upload.StockholmTime, &upload.FileAvailable)
-	if err == sql.ErrNoRows {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("failed to read latest budget upload time: %w", err)
-	}
-	return &upload, nil
+func (upload budgetUploadTime) StockholmTime() time.Time {
+	return upload.UploadedAt.In(budgetTimeZone)
 }
 
-func getBudgetLinesByCostCentreID(db *sql.DB, costCentreID int) ([]excel.BudgetLine, error) {
+func getBudgetLinesByCostCentreID(db *sql.DB, year, costCentreID int) ([]excel.BudgetLine, error) {
 	var budgetLinesGetStatementStatic = `
 		SELECT
     		budget_lines.id,
@@ -44,10 +29,11 @@ func getBudgetLinesByCostCentreID(db *sql.DB, costCentreID int) ([]excel.BudgetL
 			secondary_cost_centres.name
 		FROM budget_lines
 		JOIN secondary_cost_centres ON secondary_cost_centres.id = secondary_cost_centre_id
-		WHERE cost_centre_id = $1
+			AND secondary_cost_centres.year = budget_lines.year
+		WHERE budget_lines.year = $1 AND cost_centre_id = $2
 		ORDER BY secondary_cost_centre_id
 	`
-	result, err := db.Query(budgetLinesGetStatementStatic, costCentreID)
+	result, err := db.Query(budgetLinesGetStatementStatic, year, costCentreID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get budget lines from database: %v", err)
 	}
@@ -77,9 +63,9 @@ func getBudgetLinesByCostCentreID(db *sql.DB, costCentreID int) ([]excel.BudgetL
 	return budgetLines, nil
 }
 
-func getCostCentres(db *sql.DB) ([]excel.CostCentre, error) {
-	var costCentresGetStatementStatic = `SELECT id, name, type FROM cost_centres ORDER BY name`
-	result, err := db.Query(costCentresGetStatementStatic)
+func getCostCentres(db *sql.DB, year int) ([]excel.CostCentre, error) {
+	var costCentresGetStatementStatic = `SELECT id, name, type FROM cost_centres WHERE year = $1 ORDER BY name`
+	result, err := db.Query(costCentresGetStatementStatic, year)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get cost centres from database: %v", err)
 	}
@@ -100,28 +86,28 @@ func getCostCentres(db *sql.DB) ([]excel.CostCentre, error) {
 	return costCentres, nil
 }
 
-func getCostCentreByID(db *sql.DB, costCentreID int) (excel.CostCentre, error) {
-	var costCentreGetStatementStatic = `SELECT id, name, type FROM cost_centres WHERE id = $1`
-	result := db.QueryRow(costCentreGetStatementStatic, costCentreID)
+func getCostCentreByID(db *sql.DB, year, costCentreID int) (excel.CostCentre, error) {
+	var costCentreGetStatementStatic = `SELECT id, name, type FROM cost_centres WHERE year = $1 AND id = $2`
+	result := db.QueryRow(costCentreGetStatementStatic, year, costCentreID)
 	var costCentre excel.CostCentre
 	err := result.Scan(&costCentre.CostCentreID, &costCentre.CostCentreName, &costCentre.CostCentreType)
 	if err != nil {
-		return excel.CostCentre{}, fmt.Errorf("failed to scan cost centre from query result: %v", err)
+		return excel.CostCentre{}, fmt.Errorf("failed to scan cost centre from query result: %w", err)
 	}
 	return costCentre, nil
 }
 
-func getSecondaryCostCentresByCostCentreID(db *sql.DB, costCentreID int) ([]excel.SecondaryCostCentre, error) {
+func getSecondaryCostCentresByCostCentreID(db *sql.DB, year, costCentreID int) ([]excel.SecondaryCostCentre, error) {
 	var SecondaryCostCentresGetStatementStatic = `
 		SELECT
     		id,
     		name,
     		cost_centre_id
 		FROM secondary_cost_centres
-		WHERE cost_centre_id = $1
+		WHERE year = $1 AND cost_centre_id = $2
 		ORDER BY id
 	`
-	result, err := db.Query(SecondaryCostCentresGetStatementStatic, costCentreID)
+	result, err := db.Query(SecondaryCostCentresGetStatementStatic, year, costCentreID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get secondary cost centres from database: %v", err)
 	}
@@ -146,7 +132,7 @@ func getSecondaryCostCentresByCostCentreID(db *sql.DB, costCentreID int) ([]exce
 	return secondaryCostCentres, nil
 }
 
-func getBudgetLinesBySecondaryCostCentreID(db *sql.DB, secondaryCostCentreID int) ([]excel.BudgetLine, error) {
+func getBudgetLinesBySecondaryCostCentreID(db *sql.DB, year, secondaryCostCentreID int) ([]excel.BudgetLine, error) {
 	var budgetLinesGetStatementStatic = `
 		SELECT
     		id,
@@ -157,10 +143,10 @@ func getBudgetLinesBySecondaryCostCentreID(db *sql.DB, secondaryCostCentreID int
 			account,
 			secondary_cost_centre_id
 		FROM budget_lines
-		WHERE secondary_cost_centre_id = $1
+		WHERE year = $1 AND secondary_cost_centre_id = $2
 		ORDER BY id
 	`
-	result, err := db.Query(budgetLinesGetStatementStatic, secondaryCostCentreID)
+	result, err := db.Query(budgetLinesGetStatementStatic, year, secondaryCostCentreID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get budgetlines from database: %v", err)
 	}

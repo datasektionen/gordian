@@ -4,8 +4,10 @@
 <body>
 <div id="methone-container-replace"></div>
 <div class="page-title">
-    <h1>Rambudget</h1>
+    <h1 class="budget-title" lang="sv">Rambudget {{template "budget-year-dropdown" (budgetYearControl .budget "/framebudget")}}</h1>
 </div>
+{{template "budget-year-notice" (budgetYearControl .budget "/framebudget")}}
+{{if .budget.HasBudget}}
 <div id="costCentre" lang="sv">
     <div id="content">
         <table>
@@ -39,6 +41,10 @@
                         {{formatMoney $committeeframeline.FrameLineResult}} kr
                     </td>
                 </tr>
+            {{else}}
+                <tr>
+                    <td class="frame-empty" colspan="5">Inga nämnder för {{$.budget.Year}}.</td>
+                </tr>
             {{end}}
             <tr style="background-color: rgb(207,216,220) !important;">
                 <th>Partitioner</th>
@@ -62,6 +68,10 @@
                     <td class="{{if gt $partitionframeline.FrameLineResult 0}} positive {{else if lt $partitionframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
                         {{formatMoney $partitionframeline.FrameLineResult}} kr
                     </td>
+                </tr>
+            {{else}}
+                <tr>
+                    <td class="frame-empty" colspan="5">Inga partitioner för {{$.budget.Year}}.</td>
                 </tr>
             {{end}}
             <tr style="background-color: rgb(207,216,220) !important;">
@@ -87,6 +97,10 @@
                     {{formatMoney $projectframeline.FrameLineResult}} kr
                 </td>
             </tr>
+            {{else}}
+                <tr>
+                    <td class="frame-empty" colspan="5">Inga projekt för {{$.budget.Year}}.</td>
+                </tr>
             {{end}}
             <tr style="background-color: rgb(207,216,220) !important;">
                 <th>Övrigt</th>
@@ -111,6 +125,10 @@
                     {{formatMoney $otherframeline.FrameLineResult}} kr
                 </td>
             </tr>
+            {{else}}
+                <tr>
+                    <td class="frame-empty" colspan="5">Inga övriga resultatställen för {{$.budget.Year}}.</td>
+                </tr>
             {{end}}
             <tr style="background-color: rgb(207,216,220) !important;">
                 <th>Summor</th>
@@ -205,6 +223,7 @@
         <p>Summan för projekt och totalt räknar inte med projekt vars huvudakliga verksamhet faller utanför det nuvarande året</p>
     </div>
 </div>
+{{end}}
 <footer class="footer-toolbar">
     <p>{{ .motd }} © 2024 GOrdian</p>
     Budgetsystemet är skrivet av <a href="https://github.com/DouglasFischer">Douglas Fischer</a>

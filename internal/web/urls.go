@@ -12,6 +12,7 @@ import (
 	"math/rand"
 	"mime"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -39,7 +40,12 @@ func NewHandler(databases Databases) (http.Handler, error) {
 		return nil, fmt.Errorf("failed to initialize auth (APP_SECRET_KEY: %d bytes): %w", len(authConfig.SecretKey), err)
 	}
 
-	templates, err = template.New("").Funcs(map[string]any{"formatMoney": formatMoney, "add": add}).ParseFS(templatesFS, "templates/*.gohtml")
+	templates, err = template.New("").Funcs(map[string]any{
+		"formatMoney": formatMoney, "add": add,
+		"budgetYearControl": func(budget budgetSelection, path string) map[string]any {
+			return map[string]any{"budget": budget, "path": path}
+		},
+	}).ParseFS(templatesFS, "templates/*.gohtml")
 	if err != nil {
 		return nil, err
 	}
@@ -52,6 +58,7 @@ func NewHandler(databases Databases) (http.Handler, error) {
 	authenticator.MountAuthRoutes(mux)
 	mux.Handle("/admin", authenticator.RequirePermissions("admin", "view-all")(route(databases, adminPage)))
 	mux.Handle("/admin/upload", authenticator.RequirePermissions("admin")(route(databases, uploadPage)))
+	mux.Handle("/admin/sync", authenticator.RequirePermissions("admin")(route(databases, syncArchivePage)))
 	mux.Handle("/admin/download", authenticator.RequirePermissions("admin")(route(databases, downloadBudgetPage)))
 	mux.Handle("/api/CostCentres", cors(route(databases, apiCostCentres)))
 	mux.Handle("/api/CostCentresByYear", cors(route(databases, apiCostCentresByYear)))
@@ -59,6 +66,7 @@ func NewHandler(databases Databases) (http.Handler, error) {
 	mux.Handle("/api/BudgetLines", cors(route(databases, apiBudgetLine)))
 	mux.Handle("/framebudget", route(databases, framePage))
 	mux.Handle("/history", route(databases, historyPage))
+	mux.Handle("GET /history/download", route(databases, downloadArchivedBudgetPage))
 
 	if databases.DBCF != nil {
 		mux.Handle("/resultreport", route(databases, reportPage))
@@ -111,16 +119,23 @@ func formatMoney(value int) string {
 }
 
 func adminPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	return renderAdminPage(w, r, databases, nil)
+}
+
+func renderAdminPage(w http.ResponseWriter, r *http.Request, databases Databases, syncResults []archiveSyncResult) error {
 	user, loggedIn := auth.FromContext(r.Context())
-	latestBudgetUpload, err := getLatestBudgetUpload(r.Context(), databases.DBGO)
-	if err != nil {
+	budget, err := selectBudget(w, r, databases.DBGO)
+	if err != nil || budget.Year == 0 {
 		return err
 	}
+	uploadYears := []int{budget.Current, budget.Current + 1}
 	if err := templates.ExecuteTemplate(w, "admin.gohtml", map[string]any{
-		"motd":               motdGenerator(),
-		"auth":               user,
-		"loggedIn":           loggedIn,
-		"latestBudgetUpload": latestBudgetUpload,
+		"motd":        motdGenerator(),
+		"auth":        user,
+		"loggedIn":    loggedIn,
+		"budget":      budget,
+		"uploadYears": uploadYears,
+		"syncResults": syncResults,
 	}); err != nil {
 		return fmt.Errorf("could not render template: %w", err)
 	}
@@ -129,10 +144,46 @@ func adminPage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 
 func historyPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
 	user, loggedIn := auth.FromContext(r.Context())
+	current := currentBudgetYear()
+	budgets, err := listBudgets(r.Context(), databases.DBGO, current)
+	if err != nil {
+		return err
+	}
+	type archiveEntry struct {
+		Year        int
+		Browsable   bool
+		DownloadURL string
+	}
+	archive := make(map[int]archiveEntry)
+	files, err := archivedBudgetFiles(current - 1)
+	if err != nil {
+		return err
+	}
+	for year, filename := range files {
+		archive[year] = archiveEntry{Year: year, DownloadURL: "/static/budgets/" + filename}
+	}
+	for _, budget := range budgets {
+		if budget.Year >= current {
+			continue
+		}
+		entry := archive[budget.Year]
+		entry.Year = budget.Year
+		entry.Browsable = true
+		if budget.FileAvailable {
+			entry.DownloadURL = fmt.Sprintf("/history/download?year=%d", budget.Year)
+		}
+		archive[entry.Year] = entry
+	}
+	entries := make([]archiveEntry, 0, len(archive))
+	for _, entry := range archive {
+		entries = append(entries, entry)
+	}
+	slices.SortFunc(entries, func(a, b archiveEntry) int { return b.Year - a.Year })
 	if err := templates.ExecuteTemplate(w, "history.gohtml", map[string]any{
 		"motd":     motdGenerator(),
 		"auth":     user,
 		"loggedIn": loggedIn,
+		"archive":  entries,
 	}); err != nil {
 		return fmt.Errorf("could not render template: %w", err)
 	}
@@ -140,6 +191,11 @@ func historyPage(w http.ResponseWriter, r *http.Request, databases Databases) er
 }
 
 func uploadPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return nil
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, database.MaxBudgetFileSize+(1<<20))
 	file, header, err := r.FormFile("budgetFile")
 	if err != nil {
@@ -156,7 +212,13 @@ func uploadPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 		defer r.MultipartForm.RemoveAll()
 	}
 
-	if err := database.SaveBudget(r.Context(), file, header.Filename, databases.DBGO); err != nil {
+	year, valid := parseBudgetYear(r.PostFormValue("year"))
+	// Past years are imported from static/budgets via the archive sync.
+	if current := currentBudgetYear(); !valid || year < current || year > current+1 {
+		http.Error(w, "Ogiltigt budgetår", http.StatusBadRequest)
+		return nil
+	}
+	if err := database.SaveBudget(r.Context(), file, header.Filename, databases.DBGO, year); err != nil {
 		if errors.Is(err, database.ErrBudgetFileTooLarge) {
 			http.Error(w, "Upload exceeds the 25 MiB limit", http.StatusRequestEntityTooLarge)
 			return nil
@@ -164,17 +226,35 @@ func uploadPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return nil
 	}
-	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/admin?year=%d", year), http.StatusSeeOther)
 	return nil
 }
 
 func downloadBudgetPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	budget, err := selectBudget(w, r, databases.DBGO)
+	if err != nil || budget.Year == 0 {
+		return err
+	}
+	return serveBudgetFile(w, r, databases.DBGO, budget.Year)
+}
+
+func downloadArchivedBudgetPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
+	year, valid := parseBudgetYear(r.URL.Query().Get("year"))
+	if !valid || year >= currentBudgetYear() {
+		w.Header().Set("Cache-Control", "no-store")
+		http.NotFound(w, r)
+		return nil
+	}
+	return serveBudgetFile(w, r, databases.DBGO, year)
+}
+
+func serveBudgetFile(w http.ResponseWriter, r *http.Request, db *sql.DB, year int) error {
 	var filename string
 	var file []byte
-	err := databases.DBGO.QueryRowContext(r.Context(), `
-		SELECT filename, file FROM latest_budget_upload
-		WHERE singleton = true AND filename IS NOT NULL AND file IS NOT NULL
-	`).Scan(&filename, &file)
+	err := db.QueryRowContext(r.Context(), `
+		SELECT filename, file FROM budgets
+		WHERE year = $1 AND filename IS NOT NULL AND file IS NOT NULL
+	`, year).Scan(&filename, &file)
 	if err == sql.ErrNoRows {
 		http.NotFound(w, r)
 		return nil

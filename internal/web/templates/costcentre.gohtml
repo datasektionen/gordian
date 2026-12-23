@@ -4,8 +4,9 @@
 <body>
     <div id="methone-container-replace"></div>
     <div class="page-title">
-        <h1>{{.costCentre.CostCentreName}}</h1>
+        <h1>{{.costCentre.CostCentreName}} ({{.budget.Year}})</h1>
     </div>
+    {{template "budget-year-notice" (budgetYearControl .budget "/")}}
     <div id="costCentre" lang="sv">
         <div id="content">
             <table>
