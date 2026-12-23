@@ -1,0 +1,23 @@
+{{define "budget-year-dropdown"}}
+{{if gt (len .budget.Years) 1}}
+<span class="budget-year-dropdown" lang="sv">
+    <button type="button" aria-label="Budgetår: {{.budget.Year}}" aria-expanded="false" aria-controls="budget-year-options">{{.budget.Year}}</button>
+    <span id="budget-year-options" class="budget-year-options" hidden>
+        {{range .budget.Years}}
+        <a href="{{$.path}}?year={{.}}" {{if eq . $.budget.Year}}aria-current="page"{{end}}>{{.}}</a>
+        {{end}}
+    </span>
+</span>
+<script defer src="/static/budget-year.js"></script>
+{{else}}
+<span>{{.budget.Year}}</span>
+{{end}}
+{{end}}
+
+{{define "budget-year-notice"}}
+{{if ne .budget.Year .budget.Current}}
+<p class="budget-year-notice" lang="sv">Du visar budgeten för {{.budget.Year}}. <a href="{{.path}}">Visa {{.budget.Current}}</a></p>
+{{else if not .budget.HasBudget}}
+<p class="budget-year-notice" lang="sv">Ingen budget har laddats upp för {{.budget.Year}}.</p>
+{{end}}
+{{end}}

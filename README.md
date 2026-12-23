@@ -6,6 +6,8 @@ Live at [budget.datasektionen.se](https://budget.datasektionen.se).
 
 # API
 
+The budget endpoints below always return data for the current calendar year.
+
 **API documentation** can be found here: **Look down**
 
 ## List all Cost Centres
@@ -138,7 +140,7 @@ docker compose up --build --watch
 - Run dockerimage
 
 - Ask Kassör for an updated budget spreadsheet or use the sample one found under web > static > budgets
-- Go to http://localhost:3000/admin and upload it
+- Go to http://localhost:3000/admin, choose the file, and click the upload button for the budget year
 - To be able to see resultatrapport, you need to ask dsys for a database dump of cashflow and then write:
 
 ```sh

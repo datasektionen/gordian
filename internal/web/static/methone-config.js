@@ -4,7 +4,7 @@ const links = [
   { str: "Hem", href: "/" },
   { str: "Rambudget", href: "/framebudget" },
   { str: "Resultatrapport", href: "/resultreport" },
-  { str: "Tidigare Budgetar", href: "/history" },
+  { str: "Budgetarkiv", href: "/history" },
   { str: "Cashflow", href: "https://cashflow.datasektionen.se/" },
 ];
 

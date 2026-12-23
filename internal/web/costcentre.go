@@ -1,6 +1,8 @@
 package web
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -13,13 +15,26 @@ import (
 
 func costCentrePage(w http.ResponseWriter, r *http.Request, databases Databases) error {
 	user, loggedIn := auth.FromContext(r.Context())
+	budget, err := selectBudget(w, r, databases.DBGO)
+	if err != nil || budget.Year == 0 {
+		return err
+	}
 	costCentreIDString := r.PathValue("costCentreIDPath")
 	costCentreIDInt, err := strconv.Atoi(costCentreIDString)
 	if err != nil {
-		return fmt.Errorf("failed to convert cost centre id from string to int: %v", err)
+		http.NotFound(w, r)
+		return nil
 	}
 
-	budgetLines, err := getBudgetLinesByCostCentreID(databases.DBGO, costCentreIDInt)
+	costCentre, err := getCostCentreByID(databases.DBGO, budget.Year, costCentreIDInt)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	budgetLines, err := getBudgetLinesByCostCentreID(databases.DBGO, budget.Year, costCentreIDInt)
 	if err != nil {
 		return fmt.Errorf("failed get scan budget line information from database: %v", err)
 	}
@@ -38,11 +53,6 @@ func costCentrePage(w http.ResponseWriter, r *http.Request, databases Databases)
 		currentSecondaryCostCentre.BudgetLines = append(currentSecondaryCostCentre.BudgetLines, budgetLine)
 	}
 	secondaryCostCentresWithBudgetLinesList = secondaryCostCentresWithBudgetLinesList[1:]
-
-	costCentre, err := getCostCentreByID(databases.DBGO, costCentreIDInt)
-	if err != nil {
-		return fmt.Errorf("failed get scan cost centre information from database: %v", err)
-	}
 
 	//calc the total incomes, expenses and results of all cost centres in the list
 	secondaryCostCentresWithBudgetLinesList, err = calculateSecondaryCostCentres(secondaryCostCentresWithBudgetLinesList)
@@ -67,6 +77,7 @@ func costCentrePage(w http.ResponseWriter, r *http.Request, databases Databases)
 		"costCentreTotalResult":  costCentreTotalResult,
 		"auth":                   user,
 		"loggedIn":               loggedIn,
+		"budget":                 budget,
 	}); err != nil {
 		return fmt.Errorf("could not render template: %w", err)
 	}

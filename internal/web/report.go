@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 	"unicode"
 
 	auth "github.com/datasektionen/GO-auth-yourself"
@@ -54,9 +53,8 @@ type ReportCostCentreLine struct {
 	IsOverspent              bool
 }
 
-func getYearsSince2017() []string {
+func getYearsSince2017(currentYear int) []string {
 	startYear := 2017
-	currentYear := time.Now().Year()
 	var years []string
 
 	for year := startYear; year <= currentYear; year++ {
@@ -69,22 +67,56 @@ func getYearsSince2017() []string {
 func reportPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
 	user, loggedIn := auth.FromContext(r.Context())
 
-	currentYear := strconv.Itoa(time.Now().Year())
-	// currentYear := "2024"
+	currentYear := currentBudgetYear()
 
 	selectedYear := r.FormValue("year")
 	if selectedYear == "" {
-		selectedYear = currentYear
+		selectedYear = strconv.Itoa(currentYear)
 	}
 
-	simpleBudgetLines, err := getSimpleBudgetLines(databases.DBGO)
+	years := getYearsSince2017(currentYear)
+	throughYear := currentYear
+	if user.HasAnyPermission("admin") {
+		throughYear = 9999
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
+	budgets, err := listBudgets(r.Context(), databases.DBGO, throughYear)
 	if err != nil {
-		return fmt.Errorf("failed to get simple budget line information from database: %v", err)
+		return err
+	}
+	showBudget := false
+	var simpleBudgetLines []SimpleBudgetLine
+	for _, budget := range budgets {
+		value := strconv.Itoa(budget.Year)
+		if !slices.Contains(years, value) {
+			years = append(years, value)
+		}
+		if selectedYear == value {
+			simpleBudgetLines, err = getSimpleBudgetLines(databases.DBGO, budget.Year)
+			if err != nil {
+				return fmt.Errorf("failed to get simple budget line information from database: %w", err)
+			}
+			showBudget = true
+		}
+	}
+	slices.Sort(years)
+	if selectedYear != "Alla" && !slices.Contains(years, selectedYear) {
+		w.Header().Set("Cache-Control", "no-store")
+		http.NotFound(w, r)
+		return nil
 	}
 
 	CCList, err := getCCList(databases.DBCF, selectedYear)
 	if err != nil {
 		return fmt.Errorf("failed get scan CCList information from database: %v", err)
+	}
+	for _, line := range simpleBudgetLines {
+		if !slices.Contains(CCList, line.BudgetLineCostCentreName) {
+			CCList = append(CCList, line.BudgetLineCostCentreName)
+		}
+	}
+	if showBudget {
+		slices.Sort(CCList)
 	}
 
 	selectedCC := r.FormValue("cc")
@@ -101,14 +133,15 @@ func reportPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 		return fmt.Errorf("failed to get scan cashflow lines information from database: %v", err)
 	}
 
-	// Always include unspent budget lines for current year in the data
-	// The template will handle showing/hiding them based on showUnspent
-	structuredReport, err := StructureReportLines(cashflowLines, simpleBudgetLines, selectedYear, selectedYear == currentYear)
+	if selectedCC != "Alla" {
+		simpleBudgetLines = slices.DeleteFunc(simpleBudgetLines, func(line SimpleBudgetLine) bool {
+			return !strings.EqualFold(line.BudgetLineCostCentreName, selectedCC)
+		})
+	}
+	structuredReport, err := StructureReportLines(cashflowLines, simpleBudgetLines)
 	if err != nil {
 		return fmt.Errorf("failed to structure cashflow and simple budget lines: %v", err)
 	}
-	years := getYearsSince2017()
-
 	if err := templates.ExecuteTemplate(w, "report.gohtml", map[string]any{
 		"motd":          motdGenerator(),
 		"cashflowLines": cashflowLines,
@@ -119,7 +152,7 @@ func reportPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 		"years":         years,
 		"SelectedCC":    selectedCC,
 		"SelectedYear":  selectedYear,
-		"CurrentYear":   currentYear,
+		"ShowBudget":    showBudget,
 	}); err != nil {
 		return fmt.Errorf("could not render template: %w", err)
 	}
@@ -227,11 +260,8 @@ func findOrAddSecondaryCostCentre(secCostCentres *[]ReportSecondaryCostCentreLin
 }
 
 // Organize CashflowLines into structured data
-func StructureReportLines(cashflowLines []CashflowLine, simpleBudgetLines []SimpleBudgetLine, selectedYear string, showUnspent bool) ([]ReportCostCentreLine, error) {
+func StructureReportLines(cashflowLines []CashflowLine, simpleBudgetLines []SimpleBudgetLine) ([]ReportCostCentreLine, error) {
 	var costCentres []ReportCostCentreLine
-
-	currentYear := strconv.Itoa(time.Now().Year())
-	// currentYear := "2024"
 
 	// Process CashflowLines
 	for _, line := range cashflowLines {
@@ -290,29 +320,11 @@ func StructureReportLines(cashflowLines []CashflowLine, simpleBudgetLines []Simp
 			continue
 		}
 
-		// Check if this budget line's cost centre exists in our result set
-		// (meaning it either had cashflow or we want to include it)
-		costCentreExists := false
-		for _, cc := range costCentres {
-			if strings.EqualFold(cc.CostCentreName, budgetLine.BudgetLineCostCentreName) {
-				costCentreExists = true
-				break
-			}
-		}
-
-		if !costCentreExists {
-			// This cost centre doesn't match our filter, skip it
-			continue
-		}
-
 		costCentre := findOrAddCostCentre(&costCentres, budgetLine.BudgetLineCostCentreName)
 
 		secCostCentre := findOrAddSecondaryCostCentre(&costCentre.SecondaryCostCentresList, budgetLine.BudgetLineSecondaryCostCentreName)
 
-		budgetValue := "0"
-		if selectedYear == currentYear {
-			budgetValue = makePositive(budgetLine.BudgetLineExpense)
-		}
+		budgetValue := formatNumber(-expenseValue)
 
 		found := false
 		for i, bl := range secCostCentre.BudgetLinesList {
@@ -327,13 +339,6 @@ func StructureReportLines(cashflowLines []CashflowLine, simpleBudgetLines []Simp
 			}
 		}
 		if !found {
-			// Only create new budget line entries for the current year (unspent budgets)
-			// For past years, only show lines that have cashflow entries
-			// Also respect the showUnspent toggle
-			if selectedYear != currentYear || !showUnspent {
-				continue
-			}
-
 			// Budget line doesn't exist yet (no cashflow entry), create it with zero total
 			secCostCentre.BudgetLinesList = append(secCostCentre.BudgetLinesList, ReportBudgetLine{
 				BudgetLineName: budgetLine.BudgetLineName,
@@ -342,7 +347,7 @@ func StructureReportLines(cashflowLines []CashflowLine, simpleBudgetLines []Simp
 			})
 		}
 
-		if selectedYear == currentYear && budgetValue != "0" {
+		if budgetValue != "0" {
 			var err error
 			secCostCentre.Budget, err = addTotals(secCostCentre.Budget, budgetValue)
 			if err != nil {
@@ -366,7 +371,7 @@ func StructureReportLines(cashflowLines []CashflowLine, simpleBudgetLines []Simp
 		}
 
 		// Calculate remaining for cost centre
-		if selectedYear == currentYear && costCentres[i].Budget != "" {
+		if costCentres[i].Budget != "" {
 			remaining, isOverspent, err := calculateRemaining(costCentres[i].Budget, costCentres[i].Total)
 			if err == nil {
 				costCentres[i].Remaining = remaining
@@ -390,7 +395,7 @@ func StructureReportLines(cashflowLines []CashflowLine, simpleBudgetLines []Simp
 			}
 
 			// Calculate remaining for secondary cost centre
-			if selectedYear == currentYear && costCentres[i].SecondaryCostCentresList[j].Budget != "" {
+			if costCentres[i].SecondaryCostCentresList[j].Budget != "" {
 				remaining, isOverspent, err := calculateRemaining(costCentres[i].SecondaryCostCentresList[j].Budget, costCentres[i].SecondaryCostCentresList[j].Total)
 				if err == nil {
 					costCentres[i].SecondaryCostCentresList[j].Remaining = remaining
@@ -407,7 +412,7 @@ func StructureReportLines(cashflowLines []CashflowLine, simpleBudgetLines []Simp
 				}
 
 				// Calculate remaining for budget line
-				if selectedYear == currentYear && costCentres[i].SecondaryCostCentresList[j].BudgetLinesList[k].Budget != "" {
+				if costCentres[i].SecondaryCostCentresList[j].BudgetLinesList[k].Budget != "" {
 					remaining, isOverspent, err := calculateRemaining(costCentres[i].SecondaryCostCentresList[j].BudgetLinesList[k].Budget, costCentres[i].SecondaryCostCentresList[j].BudgetLinesList[k].Total)
 					if err == nil {
 						costCentres[i].SecondaryCostCentresList[j].BudgetLinesList[k].Remaining = remaining
@@ -424,7 +429,7 @@ func StructureReportLines(cashflowLines []CashflowLine, simpleBudgetLines []Simp
 	return costCentres, nil
 }
 
-func getSimpleBudgetLines(db *sql.DB) ([]SimpleBudgetLine, error) {
+func getSimpleBudgetLines(db *sql.DB, year int) ([]SimpleBudgetLine, error) {
 	var query = `
 		SELECT
 			UPPER(cost_centres.name),
@@ -434,11 +439,14 @@ func getSimpleBudgetLines(db *sql.DB) ([]SimpleBudgetLine, error) {
 		FROM budget_lines
 		JOIN secondary_cost_centres
 			ON budget_lines.secondary_cost_centre_id = secondary_cost_centres.id
+			AND budget_lines.year = secondary_cost_centres.year
 		JOIN cost_centres
 			ON secondary_cost_centres.cost_centre_id = cost_centres.id
+			AND secondary_cost_centres.year = cost_centres.year
+		WHERE budget_lines.year = $1
 		ORDER BY UPPER(cost_centres.name), UPPER(secondary_cost_centres.name), UPPER(budget_lines.name)
 	`
-	rows, err := db.Query(query)
+	rows, err := db.Query(query, year)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get simple budget lines from database: %v", err)
 	}
@@ -493,24 +501,6 @@ func addTotals(total1, total2 string) (string, error) {
 
 	result := t1 + t2
 	return formatNumber(result), nil
-}
-
-func makePositive(value string) string {
-	value = strings.TrimSpace(value)
-
-	// Convert comma back to period for parsing
-	value = strings.Replace(value, ",", ".", 1)
-
-	parsed, err := strconv.ParseFloat(value, 64)
-	if err != nil {
-		return "0"
-	}
-
-	if parsed < 0 {
-		parsed = -parsed
-	}
-
-	return formatNumber(parsed)
 }
 
 func calculateRemaining(budget, spent string) (string, bool, error) {

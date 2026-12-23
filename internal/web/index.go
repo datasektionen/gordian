@@ -14,7 +14,11 @@ import (
 
 func indexPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
 	user, loggedIn := auth.FromContext(r.Context())
-	costCentres, err := getCostCentres(databases.DBGO)
+	budget, err := selectBudget(w, r, databases.DBGO)
+	if err != nil || budget.Year == 0 {
+		return err
+	}
+	costCentres, err := getCostCentres(databases.DBGO, budget.Year)
 	if err != nil {
 		return fmt.Errorf("failed get scan cost centre information from database: %v", err)
 	}
@@ -22,9 +26,14 @@ func indexPage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 	if err != nil {
 		return fmt.Errorf("failed to split cost centres on type: %v", err)
 	}
-	latestBudgetUpload, err := getLatestBudgetUpload(r.Context(), databases.DBGO)
-	if err != nil {
-		return err
+	var latestBudgetUpload *budgetUploadTime
+	if budget.Year == budget.Current {
+		for _, stored := range budget.StoredBudgets {
+			if stored.Year == budget.Year {
+				latestBudgetUpload = stored.UploadTime
+				break
+			}
+		}
 	}
 
 	//Mörkläggning av mottagningens budget
@@ -68,6 +77,7 @@ func indexPage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 		"auth":               user,
 		"loggedIn":           loggedIn,
 		"latestBudgetUpload": latestBudgetUpload,
+		"budget":             budget,
 	}); err != nil {
 		return fmt.Errorf("could not render template: %w", err)
 	}

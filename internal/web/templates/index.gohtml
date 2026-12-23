@@ -5,14 +5,17 @@
 <div>
     <div id="methone-container-replace"></div>
     <div class="page-title">
-        <h1>Datasektionens budgetsystem</h1>
+        <h1 class="budget-title" lang="sv">Datasektionens budget {{template "budget-year-dropdown" (budgetYearControl .budget "/")}}</h1>
     </div>
+    {{template "budget-year-notice" (budgetYearControl .budget "/")}}
     <div id="costCentreNames" lang="sv">
         <div class="costCentre-group wide">
             <h2>Nämnder</h2>
             <div class="centre-links">
                 {{range $_,$committee:= .committees}}
-                <a href="/costcentre/{{$committee.CostCentreID}}">{{$committee.CostCentreName}}</a>
+                <a href="/costcentre/{{$committee.CostCentreID}}?year={{$.budget.Year}}">{{$committee.CostCentreName}}</a>
+                {{else}}
+                <p class="centre-empty">Inga nämnder att visa för {{$.budget.Year}}.</p>
                 {{end}}
             </div>
         </div>
@@ -20,7 +23,9 @@
             <h2>Partitioner</h2>
             <div class="centre-links">
                 {{range $_,$partition:= .partitions}}
-                <a href="/costcentre/{{$partition.CostCentreID}}">{{$partition.CostCentreName}}</a>
+                <a href="/costcentre/{{$partition.CostCentreID}}?year={{$.budget.Year}}">{{$partition.CostCentreName}}</a>
+                {{else}}
+                <p class="centre-empty">Inga partitioner att visa för {{$.budget.Year}}.</p>
                 {{end}}
             </div>
         </div>
@@ -28,7 +33,9 @@
             <h2>Projekt</h2>
             <div class="centre-links">
                 {{range $_,$project:= .projects}}
-                <a {{if eq $project.CostCentreType "projectX"}}class="project-x" {{end}}href="/costcentre/{{$project.CostCentreID}}">{{$project.CostCentreName}}</a>
+                <a {{if eq $project.CostCentreType "projectX"}}class="project-x" {{end}}href="/costcentre/{{$project.CostCentreID}}?year={{$.budget.Year}}">{{$project.CostCentreName}}</a>
+                {{else}}
+                <p class="centre-empty">Inga projekt att visa för {{$.budget.Year}}.</p>
                 {{end}}
             </div>
         </div>
@@ -36,15 +43,19 @@
             <h2>Övrigt</h2>
             <div class="centre-links">
                 {{range $_,$other:= .others}}
-                <a href="/costcentre/{{$other.CostCentreID}}">{{$other.CostCentreName}}</a>
+                <a href="/costcentre/{{$other.CostCentreID}}?year={{$.budget.Year}}">{{$other.CostCentreName}}</a>
+                {{else}}
+                <p class="centre-empty">Inga övriga resultatställen att visa för {{$.budget.Year}}.</p>
                 {{end}}
             </div>
         </div>
     </div>
     </div>
-    <p class="latest-budget-upload" lang="sv">
-        {{template "budget-upload-time.gohtml" .latestBudgetUpload}}
-    </p>
+    {{if eq .budget.Year .budget.Current}}
+        <p class="latest-budget-upload" lang="sv">
+            {{template "budget-upload-time.gohtml" .latestBudgetUpload}}
+        </p>
+    {{end}}
     <footer class="footer-toolbar">
         <p>{{ .motd }} © 2024 GOrdian</p>
         Budgetsystemet är skrivet av <a href="https://github.com/DouglasFischer">Douglas Fischer</a>

@@ -27,7 +27,7 @@ func apiCostCentresByYear(w http.ResponseWriter, r *http.Request, databases Data
 }
 
 func apiCostCentres(w http.ResponseWriter, r *http.Request, databases Databases) error {
-	costCentres, err := getCostCentres(databases.DBGO)
+	costCentres, err := getCostCentres(databases.DBGO, currentBudgetYear())
 	if err != nil {
 		return fmt.Errorf("failed get scan cost centres information from database: %v", err)
 	}
@@ -43,7 +43,7 @@ func apiSecondaryCostCentre(w http.ResponseWriter, r *http.Request, databases Da
 	if err != nil {
 		return fmt.Errorf("failed to convert secondary cost centre id to int: %v", err)
 	}
-	secondaryCostCentres, err := getSecondaryCostCentresByCostCentreID(databases.DBGO, idCC)
+	secondaryCostCentres, err := getSecondaryCostCentresByCostCentreID(databases.DBGO, currentBudgetYear(), idCC)
 	if err != nil {
 		return fmt.Errorf("failed get scan sendondary cost centres information from database: %v", err)
 	}
@@ -59,7 +59,7 @@ func apiBudgetLine(w http.ResponseWriter, r *http.Request, databases Databases) 
 	if err != nil {
 		return fmt.Errorf("failed to convert SCC id fromstring to int: %v", err)
 	}
-	budgetLines, err := getBudgetLinesBySecondaryCostCentreID(databases.DBGO, idSCC)
+	budgetLines, err := getBudgetLinesBySecondaryCostCentreID(databases.DBGO, currentBudgetYear(), idSCC)
 	if err != nil {
 		return fmt.Errorf("failed get scan budget lines information from database: %v", err)
 	}

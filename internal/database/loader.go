@@ -17,7 +17,7 @@ const MaxBudgetFileSize int64 = 25 << 20
 
 var ErrBudgetFileTooLarge = errors.New("budget file exceeds the 25 MiB limit")
 
-func SaveBudget(ctx context.Context, fileReader io.Reader, filename string, db *sql.DB) error {
+func SaveBudget(ctx context.Context, fileReader io.Reader, filename string, db *sql.DB, year int) error {
 	fmt.Println("You have very many money")
 	//testBudget := "test/Budget_2025.xlsx"
 	fileBytes, err := io.ReadAll(io.LimitReader(fileReader, MaxBudgetFileSize+1))
@@ -54,29 +54,30 @@ func SaveBudget(ctx context.Context, fileReader io.Reader, filename string, db *
 	}
 	defer tx.Rollback()
 
-	if err := wipeBudget(ctx, tx); err != nil {
-		return err
-	}
-	if err := insertCostCentres(ctx, tx, costCentres); err != nil {
-		return err
-	}
-	if err := insertSecondaryCostCentres(ctx, tx, secondaryCostCentres); err != nil {
-		return err
-	}
-	if err := insertBudgetLines(ctx, tx, budgetLines); err != nil {
-		return err
-	}
-
+	// Lock the budget row before replacing its data so uploads for the same year serialize.
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO latest_budget_upload (singleton, uploaded_at, filename, file)
-		VALUES (true, statement_timestamp(), $1, $2)
-		ON CONFLICT (singleton) DO UPDATE SET
+		INSERT INTO budgets (year, uploaded_at, filename, file)
+		VALUES ($1, statement_timestamp(), $2, $3)
+		ON CONFLICT (year) DO UPDATE SET
 			uploaded_at = EXCLUDED.uploaded_at,
 			filename = EXCLUDED.filename,
 			file = EXCLUDED.file
-	`, filename, fileBytes); err != nil {
+	`, year, filename, fileBytes); err != nil {
 		return fmt.Errorf("failed to record budget upload: %w", err)
 	}
+	if err := wipeBudget(ctx, tx, year); err != nil {
+		return err
+	}
+	if err := insertCostCentres(ctx, tx, year, costCentres); err != nil {
+		return err
+	}
+	if err := insertSecondaryCostCentres(ctx, tx, year, secondaryCostCentres); err != nil {
+		return err
+	}
+	if err := insertBudgetLines(ctx, tx, year, budgetLines); err != nil {
+		return err
+	}
+
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("failed to commit budget import: %w", err)
 	}
