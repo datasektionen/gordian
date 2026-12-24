@@ -238,7 +238,11 @@ func motdGenerator() string {
 		"Moo Deng!",
 		"Money is really just, like, a social construct, man",
 		"Receipts 👏 Proof 👏 Timeline 👏 Screenshots 👏",
-		"dAnkan is watching you"}
+		"dAnkan is watching you",
+		"No one stops me from going home.",
+		"I'm doin' it!",
+		"I'm doing this for money and... well... just money.",
+		"It's time to change the world…"}
 	randomIndex := rand.Intn(len(options))
 	return options[randomIndex]
 }
