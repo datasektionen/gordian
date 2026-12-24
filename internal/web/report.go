@@ -75,11 +75,7 @@ func reportPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 	}
 
 	years := getYearsSince2017(currentYear)
-	throughYear := currentYear
-	if user.HasAnyPermission("admin") {
-		throughYear = 9999
-		w.Header().Set("Cache-Control", "private, no-store")
-	}
+	throughYear := budgetYearLimit(w, r, currentYear+1)
 	budgets, err := listBudgets(r.Context(), databases.DBGO, throughYear)
 	if err != nil {
 		return err
