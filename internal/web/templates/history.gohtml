@@ -1,25 +1,45 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 {{template "head.gohtml" .}}
-<body>
+<body class="history-page">
 <div id="methone-container-replace"></div>
 <div class="page-title">
     <h1>Budgetarkiv</h1>
 </div>
-<div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
-    <br><br>
-    <p>Här kan du ladda ner budgetar från tidigare år.</p>
-    <br><br>
-    <ul class="budget-archive" lang="sv">
-        {{range .archive}}
-        <li>
-            <strong>Budget {{.Year}}</strong>
-            {{if .Browsable}}<a href="/?year={{.Year}}" aria-label="Visa budget {{.Year}}">Visa</a>{{end}}
-            {{if .DownloadURL}}<a href="{{.DownloadURL}}" download aria-label="Ladda ner budget {{.Year}}">Ladda ner</a>{{end}}
-        </li>
-        {{end}}
-    </ul>
-</div>
+<main id="budgetArchive">
+    <div id="content">
+    {{if .archive}}
+    <table aria-label="Tidigare budgetar">
+            <tr style="background-color: rgb(176,190,197) !important;">
+                <th scope="col">År</th>
+                <th scope="col">Intäkter</th>
+                <th scope="col" class="hide-on-mobile">Utgifter</th>
+                <th scope="col">Resultat</th>
+                <th scope="col" aria-label="Ladda ner"></th>
+            </tr>
+            {{range .archive}}
+            <tr>
+                <td>{{if .Browsable}}<a class="archive-year" href="/?year={{.Year}}" aria-label="Visa budget {{.Year}}"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>{{.Year}}</a>{{else}}{{.Year}}{{end}}</td>
+                {{with .Totals}}
+                <td class="{{if gt .Income 0}}positive{{else if lt .Income 0}}negative{{else}}net{{end}}">{{formatMoney .Income}} kr</td>
+                <td class="hide-on-mobile {{if gt .Expense 0}}positive{{else if lt .Expense 0}}negative{{else}}net{{end}}">{{formatMoney .Expense}} kr</td>
+                <td class="{{if gt .Result 0}}positive{{else if lt .Result 0}}negative{{else}}net{{end}}">{{formatMoney .Result}} kr</td>
+                {{else}}
+                <td>&mdash; Budgetdata saknas</td>
+                <td class="hide-on-mobile">&mdash;</td>
+                <td>&mdash;</td>
+                {{end}}
+                <td class="archive-actions">
+                    {{if .DownloadURL}}<a href="{{.DownloadURL}}" download aria-label="Ladda ner budget {{.Year}}" title="Ladda ner"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg></a>{{end}}
+                </td>
+            </tr>
+            {{end}}
+    </table>
+    {{else}}
+    <p>Det finns inga tidigare budgetar i arkivet.</p>
+    {{end}}
+    </div>
+</main>
 <footer class="footer-toolbar">
     <p>{{.motd}} © 2024 GOrdian</p>
     Budgetsystemet är skrivet av <a href="https://github.com/DouglasFischer">Douglas Fischer</a>

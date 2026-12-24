@@ -16,7 +16,19 @@ type FrameLine struct {
 	FrameLineExpense  int
 	FrameLineInternal int
 	FrameLineResult   int
-	FrameLineType     string
+}
+
+func (sum *FrameLine) add(line FrameLine) {
+	sum.FrameLineIncome += line.FrameLineIncome
+	sum.FrameLineExpense += line.FrameLineExpense
+	sum.FrameLineInternal += line.FrameLineInternal
+	sum.FrameLineResult += line.FrameLineResult
+}
+
+type frameBudget struct {
+	committees, partitions, projects, projectsX, other []FrameLine
+	sumCommittees, sumPartitions, sumProjects          FrameLine
+	sumProjectsX, sumOther, total                      FrameLine
 }
 
 func framePage(w http.ResponseWriter, r *http.Request, databases Databases) error {
@@ -29,21 +41,23 @@ func framePage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 	if err != nil {
 		return fmt.Errorf("failed get scan budget lines information from database: %v", err)
 	}
-	committeeFrameLines, partitionFrameLines, projectFrameLines, otherFrameLines, totalFrameLine, sumCommitteeFrameLine, sumPartitionFrameLine, sumProjectFrameLine, sumOtherFrameLine, err := generateFrameLines(budgetLines)
+	frame, err := generateFrameLines(budgetLines)
 	if err != nil {
 		return fmt.Errorf("failed to generate frame budget lines: %v", err)
 	}
 	if err := templates.ExecuteTemplate(w, "frame.gohtml", map[string]any{
 		"motd":                  motdGenerator(),
-		"committeeframelines":   committeeFrameLines,
-		"partitionframelines":   partitionFrameLines,
-		"projectframelines":     projectFrameLines,
-		"otherframelines":       otherFrameLines,
-		"totalframeline":        totalFrameLine,
-		"sumcommitteeframeline": sumCommitteeFrameLine,
-		"sumpartitionframeline": sumPartitionFrameLine,
-		"sumprojectframeline":   sumProjectFrameLine,
-		"sumotherframeline":     sumOtherFrameLine,
+		"committeeframelines":   frame.committees,
+		"partitionframelines":   frame.partitions,
+		"projectframelines":     frame.projects,
+		"projectxframelines":    frame.projectsX,
+		"otherframelines":       frame.other,
+		"totalframeline":        frame.total,
+		"sumcommitteeframeline": frame.sumCommittees,
+		"sumpartitionframeline": frame.sumPartitions,
+		"sumprojectframeline":   frame.sumProjects,
+		"sumprojectxframeline":  frame.sumProjectsX,
+		"sumotherframeline":     frame.sumOther,
 		"auth":                  user,
 		"loggedIn":              loggedIn,
 		"budget":                budget,
@@ -99,22 +113,15 @@ func getFrameLines(db *sql.DB, year int) ([]excel.BudgetLine, error) {
 	return frameLines, nil
 }
 
-func generateFrameLines(frameLines []excel.BudgetLine) ([]FrameLine, []FrameLine, []FrameLine, []FrameLine, FrameLine, FrameLine, FrameLine, FrameLine, FrameLine, error) {
-	var committeeFrameLines []FrameLine
-	var partitionFrameLines []FrameLine
-	var projectFrameLines []FrameLine
-	var otherFrameLines []FrameLine
-	var totalFrameLine FrameLine
-	var sumCommitteeFrameLine FrameLine
-	var sumProjectFrameLine FrameLine
-	var sumOtherFrameLine FrameLine
-	var sumPartitionFrameLine FrameLine
-
-	totalFrameLine.FrameLineName = "Totalt"
-	sumCommitteeFrameLine.FrameLineName = "Summa nämnder"
-	sumPartitionFrameLine.FrameLineName = "Summa partitioner"
-	sumProjectFrameLine.FrameLineName = "Summa projekt"
-	sumOtherFrameLine.FrameLineName = "Summa övrigt"
+func generateFrameLines(frameLines []excel.BudgetLine) (frameBudget, error) {
+	frame := frameBudget{
+		total:         FrameLine{FrameLineName: "Totalt"},
+		sumCommittees: FrameLine{FrameLineName: "Nämnder"},
+		sumPartitions: FrameLine{FrameLineName: "Partitioner"},
+		sumProjects:   FrameLine{FrameLineName: "Projekt"},
+		sumProjectsX:  FrameLine{FrameLineName: "Projekt utanför året"},
+		sumOther:      FrameLine{FrameLineName: "Övrigt"},
+	}
 
 	var skippidi bool
 	for i, frameLine := range frameLines {
@@ -126,7 +133,6 @@ func generateFrameLines(frameLines []excel.BudgetLine) ([]FrameLine, []FrameLine
 		frameLineExpense := frameLine.BudgetLineExpense
 		frameLineName := frameLine.CostCentreName
 		frameLineInternal := 0
-		frameLineResult := 0
 
 		// Adjacent groups are combined; only internal groups add to the internal total.
 		if i+1 < len(frameLines) && frameLines[i+1].CostCentreID == frameLine.CostCentreID {
@@ -143,61 +149,34 @@ func generateFrameLines(frameLines []excel.BudgetLine) ([]FrameLine, []FrameLine
 			frameLineInternal = frameLine.BudgetLineIncome + frameLine.BudgetLineExpense
 		}
 
-		frameLineResult = frameLineIncome + frameLineExpense
+		frameLineResult := frameLineIncome + frameLineExpense
 		frameLineType := frameLine.CostCentreType
-		reconstructedFrameLine := FrameLine{frameLineName, frameLineIncome, frameLineExpense, frameLineInternal, frameLineResult, frameLineType}
+		line := FrameLine{frameLineName, frameLineIncome, frameLineExpense, frameLineInternal, frameLineResult}
 
 		if frameLineType != "projectX" {
-			totalFrameLine.FrameLineIncome += frameLineIncome
-			totalFrameLine.FrameLineExpense += frameLineExpense
-			totalFrameLine.FrameLineInternal += frameLineInternal
-			totalFrameLine.FrameLineResult += frameLineResult
+			frame.total.add(line)
 		}
 
 		switch frameLineType {
 		case "committee":
-			committeeFrameLines = append(committeeFrameLines, reconstructedFrameLine)
+			frame.committees = append(frame.committees, line)
+			frame.sumCommittees.add(line)
 		case "partition":
-			partitionFrameLines = append(partitionFrameLines, reconstructedFrameLine)
-		case "project", "projectX":
-			projectFrameLines = append(projectFrameLines, reconstructedFrameLine)
+			frame.partitions = append(frame.partitions, line)
+			frame.sumPartitions.add(line)
+		case "project":
+			frame.projects = append(frame.projects, line)
+			frame.sumProjects.add(line)
+		case "projectX":
+			frame.projectsX = append(frame.projectsX, line)
+			frame.sumProjectsX.add(line)
 		case "other":
-			otherFrameLines = append(otherFrameLines, reconstructedFrameLine)
+			frame.other = append(frame.other, line)
+			frame.sumOther.add(line)
 		default:
-			return nil, nil, nil, nil, FrameLine{}, FrameLine{}, FrameLine{}, FrameLine{}, FrameLine{}, fmt.Errorf("faulty cost centre type found when splitting")
+			return frameBudget{}, fmt.Errorf("faulty cost centre type found when splitting")
 		}
 	}
 
-	for _, committeeFrameLine := range committeeFrameLines {
-		sumCommitteeFrameLine.FrameLineIncome += committeeFrameLine.FrameLineIncome
-		sumCommitteeFrameLine.FrameLineExpense += committeeFrameLine.FrameLineExpense
-		sumCommitteeFrameLine.FrameLineInternal += committeeFrameLine.FrameLineInternal
-		sumCommitteeFrameLine.FrameLineResult += committeeFrameLine.FrameLineResult
-	}
-
-	for _, partitionFrameLine := range partitionFrameLines {
-		sumPartitionFrameLine.FrameLineIncome += partitionFrameLine.FrameLineIncome
-		sumPartitionFrameLine.FrameLineExpense += partitionFrameLine.FrameLineExpense
-		sumPartitionFrameLine.FrameLineInternal += partitionFrameLine.FrameLineInternal
-		sumPartitionFrameLine.FrameLineResult += partitionFrameLine.FrameLineResult
-	}
-
-	for _, ProjectFrameLine := range projectFrameLines {
-		if ProjectFrameLine.FrameLineType == "projectX" {
-			continue
-		}
-		sumProjectFrameLine.FrameLineIncome += ProjectFrameLine.FrameLineIncome
-		sumProjectFrameLine.FrameLineExpense += ProjectFrameLine.FrameLineExpense
-		sumProjectFrameLine.FrameLineInternal += ProjectFrameLine.FrameLineInternal
-		sumProjectFrameLine.FrameLineResult += ProjectFrameLine.FrameLineResult
-	}
-
-	for _, OtherFrameLine := range otherFrameLines {
-		sumOtherFrameLine.FrameLineIncome += OtherFrameLine.FrameLineIncome
-		sumOtherFrameLine.FrameLineExpense += OtherFrameLine.FrameLineExpense
-		sumOtherFrameLine.FrameLineInternal += OtherFrameLine.FrameLineInternal
-		sumOtherFrameLine.FrameLineResult += OtherFrameLine.FrameLineResult
-	}
-
-	return committeeFrameLines, partitionFrameLines, projectFrameLines, otherFrameLines, totalFrameLine, sumCommitteeFrameLine, sumPartitionFrameLine, sumProjectFrameLine, sumOtherFrameLine, nil
+	return frame, nil
 }
