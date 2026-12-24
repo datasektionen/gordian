@@ -123,7 +123,7 @@ func adminPage(w http.ResponseWriter, r *http.Request, databases Databases) erro
 
 func renderAdminPage(w http.ResponseWriter, r *http.Request, databases Databases, syncResults []archiveSyncResult) error {
 	user, loggedIn := auth.FromContext(r.Context())
-	budget, err := selectBudget(w, r, databases.DBGO)
+	budget, err := selectAdminBudget(w, r, databases.DBGO)
 	if err != nil || budget.Year == 0 {
 		return err
 	}
@@ -182,7 +182,7 @@ func uploadPage(w http.ResponseWriter, r *http.Request, databases Databases) err
 }
 
 func downloadBudgetPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
-	budget, err := selectBudget(w, r, databases.DBGO)
+	budget, err := selectAdminBudget(w, r, databases.DBGO)
 	if err != nil || budget.Year == 0 {
 		return err
 	}

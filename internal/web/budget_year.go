@@ -72,9 +72,25 @@ type budgetSelection struct {
 	StoredBudgets []storedBudget
 }
 
-// A zero Year means the request was rejected and a response has already been sent.
+func budgetYearLimit(w http.ResponseWriter, r *http.Request, throughYear int) int {
+	if user, _ := auth.FromContext(r.Context()); user.HasAnyPermission("admin") {
+		w.Header().Set("Cache-Control", "private, no-store")
+		return 9999
+	}
+	return throughYear
+}
+
 func selectBudget(w http.ResponseWriter, r *http.Request, db *sql.DB) (budgetSelection, error) {
 	current := currentBudgetYear()
+	return selectBudgetThrough(w, r, db, current, current+1)
+}
+
+func selectAdminBudget(w http.ResponseWriter, r *http.Request, db *sql.DB) (budgetSelection, error) {
+	current := currentBudgetYear()
+	return selectBudgetThrough(w, r, db, current, current)
+}
+
+func selectBudgetThrough(w http.ResponseWriter, r *http.Request, db *sql.DB, current, throughYear int) (budgetSelection, error) {
 	year := current
 	if value := r.URL.Query().Get("year"); value != "" {
 		var valid bool
@@ -84,11 +100,7 @@ func selectBudget(w http.ResponseWriter, r *http.Request, db *sql.DB) (budgetSel
 			return budgetSelection{}, nil
 		}
 	}
-	throughYear := current
-	if user, _ := auth.FromContext(r.Context()); user.HasAnyPermission("admin") {
-		throughYear = 9999
-		w.Header().Set("Cache-Control", "private, no-store")
-	}
+	throughYear = budgetYearLimit(w, r, throughYear)
 	if year > throughYear {
 		w.Header().Set("Cache-Control", "no-store")
 		http.NotFound(w, r)
