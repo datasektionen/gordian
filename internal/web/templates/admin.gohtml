@@ -25,7 +25,7 @@
     <section class="admin-saved-budgets" aria-labelledby="saved-budgets-title">
         <h2 id="saved-budgets-title">Uppladdade budgetar</h2>
         {{if .budget.StoredBudgets}}
-        {{$canDownload := .auth.HasAnyPermission "admin"}}
+        {{$canDownload := .auth.HasAnyPermission "admin" "view-all"}}
         <ul class="admin-budget-list" role="list">
             {{range .budget.StoredBudgets}}
             <li>
@@ -41,7 +41,7 @@
         <p>Inga uppladdade budgetar.</p>
         {{end}}
     </section>
-    {{if .auth.HasAnyPermission "admin"}}
+    {{if .auth.HasAnyPermission "admin" "view-all"}}
     <section class="admin-archive-sync" aria-labelledby="archive-sync-title">
         <h2 id="archive-sync-title">Synka budgetar från arkivet</h2>
         <p>Importerar alla budgetar i arkivet (static/budgets). Arkivfilen ersätter den uppladdade budgeten för samma år. Se till att ladda upp det gångna årets budget i arkivet vid årskiftet.</p>
