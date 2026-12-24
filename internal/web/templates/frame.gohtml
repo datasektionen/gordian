@@ -81,26 +81,24 @@
                 <th class = "hide-on-mobile"></th>
                 <th></th>
             </tr>
-            {{range $_, $projectframeline := .projectframelines}}
-            <tr>
-                <td >{{$projectframeline.FrameLineName}}</td>
-                <td  class = "hide-on-mobile {{if gt $projectframeline.FrameLineIncome 0}} positive {{else if lt $projectframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
-                    {{formatMoney $projectframeline.FrameLineIncome}} kr
-                </td>
-                <td  class = "hide-on-mobile {{if gt $projectframeline.FrameLineExpense 0}} positive {{else if lt $projectframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
-                    {{formatMoney $projectframeline.FrameLineExpense}} kr
-                </td>
-                <td class = "hide-on-mobile {{if gt $projectframeline.FrameLineInternal 0}} positive {{else if lt $projectframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
-                    {{formatMoney $projectframeline.FrameLineInternal}} kr
-                </td>
-                <td class="{{if gt $projectframeline.FrameLineResult 0}} positive {{else if lt $projectframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
-                    {{formatMoney $projectframeline.FrameLineResult}} kr
-                </td>
-            </tr>
+            {{range .projectframelines}}
+                {{template "frame-line-row" .}}
             {{else}}
                 <tr>
                     <td class="frame-empty" colspan="5">Inga projekt för {{$.budget.Year}}.</td>
                 </tr>
+            {{end}}
+            {{with .projectxframelines}}
+            <tr style="background-color: rgb(207,216,220) !important;">
+                <th>Projekt utanför året</th>
+                <th class="hide-on-mobile"></th>
+                <th class="hide-on-mobile"></th>
+                <th class="hide-on-mobile"></th>
+                <th></th>
+            </tr>
+            {{range .}}
+                {{template "frame-line-row" .}}
+            {{end}}
             {{end}}
             <tr style="background-color: rgb(207,216,220) !important;">
                 <th>Övrigt</th>
@@ -167,21 +165,10 @@
                     {{formatMoney .sumpartitionframeline.FrameLineResult}} kr
                 </td>
             </tr>
-            <tr>
-                <td >{{.sumprojectframeline.FrameLineName}}</td>
-                <td  class = "hide-on-mobile {{if gt .sumprojectframeline.FrameLineIncome 0}} positive {{else if lt .sumprojectframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
-                    {{formatMoney .sumprojectframeline.FrameLineIncome}} kr
-                </td>
-                <td  class = "hide-on-mobile {{if gt .sumprojectframeline.FrameLineExpense 0}} positive {{else if lt .sumprojectframeline.FrameLineExpense 0}} negative {{else}} net{{end}}">
-                    {{formatMoney .sumprojectframeline.FrameLineExpense}} kr
-                </td>
-                <td class = "hide-on-mobile {{if gt .sumprojectframeline.FrameLineInternal 0}} positive {{else if lt .sumprojectframeline.FrameLineInternal 0}} negative {{else}} net{{end}}">
-                    {{formatMoney .sumprojectframeline.FrameLineInternal}} kr
-                </td>
-                <td class="{{if gt .sumprojectframeline.FrameLineResult 0}} positive {{else if lt .sumprojectframeline.FrameLineResult 0}} negative {{else}} net{{end}}">
-                    {{formatMoney .sumprojectframeline.FrameLineResult}} kr
-                </td>
-            </tr>
+            {{template "frame-line-row" .sumprojectframeline}}
+            {{if .projectxframelines}}
+                {{template "frame-line-row" .sumprojectxframeline}}
+            {{end}}
             <tr>
                 <td>{{.sumotherframeline.FrameLineName}}</td>
                 <td  class = "hide-on-mobile {{if gt .sumotherframeline.FrameLineIncome 0}} positive {{else if lt .sumotherframeline.FrameLineIncome 0}} negative {{else}} net{{end}}">
@@ -220,7 +207,9 @@
                 </td>
             </tr>
         </table>
-        <p>Summan för projekt och totalt räknar inte med projekt vars huvudakliga verksamhet faller utanför det nuvarande året</p>
+        {{if .projectxframelines}}
+        <p>Projekt som har sin huvudsakliga verksamhet utanför budgetåret ingår varken i projekt eller den totala summan.</p>
+        {{end}}
     </div>
 </div>
 {{end}}
@@ -230,3 +219,21 @@
 </footer>
 </body>
 </html>
+
+{{define "frame-line-row"}}
+<tr>
+    <td>{{.FrameLineName}}</td>
+    <td class="hide-on-mobile {{if gt .FrameLineIncome 0}}positive{{else if lt .FrameLineIncome 0}}negative{{else}}net{{end}}">
+        {{formatMoney .FrameLineIncome}} kr
+    </td>
+    <td class="hide-on-mobile {{if gt .FrameLineExpense 0}}positive{{else if lt .FrameLineExpense 0}}negative{{else}}net{{end}}">
+        {{formatMoney .FrameLineExpense}} kr
+    </td>
+    <td class="hide-on-mobile {{if gt .FrameLineInternal 0}}positive{{else if lt .FrameLineInternal 0}}negative{{else}}net{{end}}">
+        {{formatMoney .FrameLineInternal}} kr
+    </td>
+    <td class="{{if gt .FrameLineResult 0}}positive{{else if lt .FrameLineResult 0}}negative{{else}}net{{end}}">
+        {{formatMoney .FrameLineResult}} kr
+    </td>
+</tr>
+{{end}}

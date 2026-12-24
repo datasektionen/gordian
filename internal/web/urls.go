@@ -12,7 +12,6 @@ import (
 	"math/rand"
 	"mime"
 	"net/http"
-	"slices"
 	"strconv"
 	"time"
 
@@ -109,7 +108,7 @@ func formatMoney(value int) string {
 	var result string
 
 	for i := 0; i < length; i++ {
-		if i > 0 && (length-i)%3 == 0 {
+		if i > 0 && numStr[i-1] != '-' && (length-i)%3 == 0 {
 			result += " "
 		}
 		result += string(numStr[i])
@@ -136,54 +135,6 @@ func renderAdminPage(w http.ResponseWriter, r *http.Request, databases Databases
 		"budget":      budget,
 		"uploadYears": uploadYears,
 		"syncResults": syncResults,
-	}); err != nil {
-		return fmt.Errorf("could not render template: %w", err)
-	}
-	return nil
-}
-
-func historyPage(w http.ResponseWriter, r *http.Request, databases Databases) error {
-	user, loggedIn := auth.FromContext(r.Context())
-	current := currentBudgetYear()
-	budgets, err := listBudgets(r.Context(), databases.DBGO, current)
-	if err != nil {
-		return err
-	}
-	type archiveEntry struct {
-		Year        int
-		Browsable   bool
-		DownloadURL string
-	}
-	archive := make(map[int]archiveEntry)
-	files, err := archivedBudgetFiles(current - 1)
-	if err != nil {
-		return err
-	}
-	for year, filename := range files {
-		archive[year] = archiveEntry{Year: year, DownloadURL: "/static/budgets/" + filename}
-	}
-	for _, budget := range budgets {
-		if budget.Year >= current {
-			continue
-		}
-		entry := archive[budget.Year]
-		entry.Year = budget.Year
-		entry.Browsable = true
-		if budget.FileAvailable {
-			entry.DownloadURL = fmt.Sprintf("/history/download?year=%d", budget.Year)
-		}
-		archive[entry.Year] = entry
-	}
-	entries := make([]archiveEntry, 0, len(archive))
-	for _, entry := range archive {
-		entries = append(entries, entry)
-	}
-	slices.SortFunc(entries, func(a, b archiveEntry) int { return b.Year - a.Year })
-	if err := templates.ExecuteTemplate(w, "history.gohtml", map[string]any{
-		"motd":     motdGenerator(),
-		"auth":     user,
-		"loggedIn": loggedIn,
-		"archive":  entries,
 	}); err != nil {
 		return fmt.Errorf("could not render template: %w", err)
 	}

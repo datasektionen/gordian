@@ -118,7 +118,7 @@ h1 {
   flex-direction: column;
 }
 
-#costCentre table {
+:is(#costCentre, #budgetArchive) table {
   width: 100%;
   border-collapse: collapse;
   margin-top: 5px;
@@ -127,7 +127,7 @@ h1 {
   white-space: nowrap;
 }
 
-#costCentre table th {
+:is(#costCentre, #budgetArchive) table th {
   text-align: right;
   width: 3em;
   padding: 8px;
@@ -135,7 +135,7 @@ h1 {
   transition: none;
 }
 
-#costCentre table th:first-child {
+:is(#costCentre, #budgetArchive) table th:first-child {
   max-width: 200px;
   text-align: left;
   white-space: normal;
@@ -150,7 +150,7 @@ h1 {
   overflow-wrap: break-word;
 }
 
-#costCentre table td {
+:is(#costCentre, #budgetArchive) table td {
   text-align: right;
   padding: 5px;
   font-size: 12pt;
@@ -170,12 +170,13 @@ h1 {
   text-align: left;
 }
 
-#costCentre tbody tr:not(.row-details):hover {
+:is(#costCentre, #budgetArchive) tbody tr:not(.row-details):hover {
   transition: none; /* Jävla Aurora */
   background-color: rgb(220, 220, 220) !important;
 }
 
-#costCentre table tr:nth-child(even of :not(.row-details)) {
+#costCentre table tr:nth-child(even of :not(.row-details)),
+#budgetArchive tbody tr:nth-child(even) {
   background-color: #f2f2f2;
 }
 
@@ -216,6 +217,18 @@ h1 {
 @media screen and (max-width: 720px) {
   .hide-on-mobile {
     display: none;
+  }
+
+  #budgetArchive #content {
+    padding-inline: 12px;
+  }
+
+  #budgetArchive #content table :is(th, td) {
+    padding: 5px 4px;
+  }
+
+  #budgetArchive #content table tr:first-child th {
+    font-size: 13pt;
   }
 
   .table-details-hint {
@@ -434,17 +447,39 @@ div.page-title {
   text-align: center;
 }
 
-.budget-archive {
-  list-style: none;
-  padding: 0;
+#budgetArchive table {
+  font-variant-numeric: tabular-nums;
 }
 
-.budget-archive li {
-  margin-bottom: 8px;
+#budgetArchive #content td {
+  white-space: nowrap;
 }
 
-.budget-archive a {
-  margin-inline-start: 12px;
+@media screen and (min-width: 721px) {
+  #budgetArchive table {
+    width: auto;
+    margin-inline: auto;
+  }
+
+  #budgetArchive #content table :is(th, td):not(:first-child) {
+    padding-left: 2em;
+  }
+}
+
+#budgetArchive .archive-actions a {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+#budgetArchive .archive-year {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.history-page > .footer-toolbar {
+  position: static;
+  padding-block: 12px;
 }
 
 .latest-budget-upload {
